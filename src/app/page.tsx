@@ -100,7 +100,7 @@ export default async function HomePage() {
               Welcome, {user.display_name} {user.avatar_emoji}
             </h1>
             <p className="text-sm opacity-90 mt-1">
-              Quietly browse the kids&apos; entries. Each kid only sees their own private blog.
+              Quietly browse the kids&apos; entries. Each kid only sees their own private space.
             </p>
           </div>
 
@@ -123,7 +123,7 @@ export default async function HomePage() {
 
       <section className="mb-8">
         <h2 className="text-sm font-bold uppercase tracking-wider opacity-70 mb-3">
-          Kids&apos; Blogs
+          Kids&apos; Spaces
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {kids.map((m) => {
@@ -147,7 +147,7 @@ export default async function HomePage() {
                       {m.display_name}
                     </div>
                     <div className={`text-xs truncate ${theme.textMuted}`}>
-                      {m.blog_title || `${m.display_name}'s Blog`}
+                      {m.blog_title || `${m.display_name}'s Space`}
                     </div>
                   </div>
                 </div>

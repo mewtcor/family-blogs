@@ -311,7 +311,7 @@ export default function ProfileCustomizer({
                   Live Header Preview · {theme.emoji} {theme.name}
                 </div>
                 <h2 className="text-2xl font-extrabold mt-1">
-                  {blogTitle || `${user.display_name}'s Blog`}
+                  {blogTitle || `${user.display_name}'s Space`}
                 </h2>
                 {motto && (
                   <div className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold">
@@ -499,7 +499,7 @@ export default function ProfileCustomizer({
               2. Page Background, Patterns &amp; Effects ✨
             </h2>
             <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
-              Add a custom wallpaper behind your whole blog, or pick a paper
+              Add a custom wallpaper behind your whole space, or pick a paper
               pattern and floating effects.
             </p>
           </div>
@@ -764,7 +764,7 @@ export default function ProfileCustomizer({
           className={`rounded-2xl border p-5 space-y-5 ${theme.cardBg} ${theme.cardBorder}`}
         >
           <h2 className="font-extrabold text-lg">
-            4. Avatar, Stickers &amp; Blog Identity 🌟
+            4. Avatar, Stickers &amp; Space Identity 🌟
           </h2>
 
           {/* Avatar Photo / Doodle + Frame */}
@@ -958,7 +958,7 @@ export default function ProfileCustomizer({
           >
             <div>
               <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                Blog Title
+                Space Title
               </label>
               <input
                 type="text"
@@ -1011,7 +1011,7 @@ export default function ProfileCustomizer({
               value={blogBio}
               onChange={(e) => setBlogBio(e.target.value)}
               className={inputClass}
-              placeholder="Tell everyone what your blog is about..."
+              placeholder="Tell everyone what your space is about..."
             />
           </div>
         </section>

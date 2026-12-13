@@ -481,7 +481,7 @@ export default function PostComposer({
             <div>
               <span className="text-sm font-bold flex items-center gap-1.5">
                 <Pin className="w-4 h-4 text-amber-500" />
-                Pin to Top of My Blog
+                Pin to Top of My Space
               </span>
               <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
                 Keep this entry featured right at the top of your space.

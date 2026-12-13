@@ -141,7 +141,7 @@ export default function PostCard({
                 <button
                   type="button"
                   onClick={() => onTogglePin(post.id, !post.pinned)}
-                  title={post.pinned ? "Unpin entry" : "Pin to top of blog"}
+                  title={post.pinned ? "Unpin entry" : "Pin to top of space"}
                   className={`p-1 rounded-lg transition ${
                     post.pinned
                       ? "text-amber-500 bg-amber-500/15 hover:bg-amber-500/25"

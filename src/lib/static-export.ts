@@ -212,7 +212,7 @@ export function buildStaticPublicSite(): ExportResult {
         : `<div class="card"><p style="margin:0; color: var(--muted);">No public posts yet. Check back soon!</p></div>`
     }
   </main>
-  <footer>${escapeHtml(publicName)} · Anonymous Static Blog Export</footer>
+  <footer>${escapeHtml(publicName)} · Anonymous Static Space Export</footer>
 </body>
 </html>`;
 

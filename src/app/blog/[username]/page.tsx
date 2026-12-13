@@ -233,7 +233,7 @@ export default async function UserBlogPage({
                 )}
               </div>
               <h1 className="text-3xl font-extrabold mt-1">
-                {owner.blog_title || `${owner.display_name}'s Blog`}
+                {owner.blog_title || `${owner.display_name}'s Space`}
               </h1>
               {owner.motto && (
                 <div className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold shadow-sm">

@@ -144,7 +144,7 @@ export async function POST(req: Request) {
         role,
         "✨",
         "cozy",
-        `${display_name}'s Blog`,
+        `${display_name}'s Space`,
         new Date().toISOString()
       );
     const created = db

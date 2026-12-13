@@ -365,7 +365,7 @@ function initSchema(db: SqliteDb) {
 
       if (u.role === "author") {
         const welcomeHtml = `<p>Hey ${u.display_name}! 👋</p>
-<p>Welcome to your very own private blog &amp; creative space. Everything you write, draw, or upload here is just for you.</p>
+<p>Welcome to your very own private creative space. Everything you write, draw, or upload here is just for you.</p>
 <ul>
   <li><p><strong>Make it yours:</strong> Open <em>Customize</em> to pick your theme, upload or draw a custom banner, choose your font &amp; paper pattern, and update your <em>Currently...</em> cards.</p></li>
   <li><p><strong>Write, draw &amp; create:</strong> Try templates like <em>Review Card</em>, <em>Top 5 Ranking</em>, or <em>Photo Dump</em>, drop in photos, videos, or YouTube clips, and sketch comics in the built-in <strong>Doodle Studio</strong>.</p></li>
@@ -378,7 +378,7 @@ function initSchema(db: SqliteDb) {
           `Welcome to Your Space, ${u.display_name}!`,
           `welcome-${u.username}`,
           welcomeHtml,
-          `Hey ${u.display_name}! Welcome to your very own private blog & creative space...`,
+          `Hey ${u.display_name}! Welcome to your very own private creative space...`,
           "free",
           "🎉 Excited",
           JSON.stringify(["welcome"]),

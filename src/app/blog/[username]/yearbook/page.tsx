@@ -70,7 +70,7 @@ export default async function YearbookPage({
               Personal Yearbook · {year}
             </p>
             <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-stone-900">
-              {owner.blog_title || `${owner.display_name}'s Blog`}
+              {owner.blog_title || `${owner.display_name}'s Space`}
             </h1>
             {owner.blog_bio && (
               <p className="mt-4 text-base text-stone-500 max-w-md">

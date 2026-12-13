@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Family Blog Space",
-  description: "Our home-hosted family blog, diary & creative studio",
+  title: "Our Family Space",
+  description: "Our home-hosted personal spaces, journal & creative studio",
 };
 
 export default function RootLayout({

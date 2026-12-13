@@ -165,7 +165,7 @@ export default function AppShell({
             <span>
               {isParent
                 ? siteName
-                : user.blog_title || `${user.display_name}'s Blog`}
+                : user.blog_title || `${user.display_name}'s Space`}
             </span>
           </Link>
 
@@ -173,7 +173,7 @@ export default function AppShell({
             {isParent && (
               <Link href="/" className={navLink(pathname === "/")}>
                 <Home className="w-4 h-4" />
-                <span className="hidden sm:inline">All Blogs</span>
+                <span className="hidden sm:inline">All Spaces</span>
               </Link>
             )}
 
@@ -183,7 +183,7 @@ export default function AppShell({
                 className={navLink(pathname === `/blog/${user.username}`)}
               >
                 <BookOpen className="w-4 h-4" />
-                <span className="hidden sm:inline">My Blog</span>
+                <span className="hidden sm:inline">My Space</span>
               </Link>
             )}
 

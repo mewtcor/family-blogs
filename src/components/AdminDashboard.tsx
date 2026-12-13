@@ -252,7 +252,7 @@ export default function AdminDashboard({
             Oversight, Redaction & Static Export
           </h1>
           <p className="text-sm text-slate-300 mt-1">
-            Review kids&apos; entries, blur sensitive photo details, and build the anonymous static public blog.
+            Review kids&apos; entries, blur sensitive photo details, and build the anonymous static public space.
           </p>
         </div>
 
@@ -284,7 +284,7 @@ export default function AdminDashboard({
         <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-emerald-950 text-sm">
           <div className="font-extrabold flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            Static public blog exported successfully!
+            Static public space exported successfully!
           </div>
           <p className="mt-1">
             Exported <strong>{exportResult.postCount}</strong> anonymous posts and{" "}
@@ -352,7 +352,7 @@ export default function AdminDashboard({
             <div className="rounded-2xl bg-white border border-stone-200 p-8 text-center text-stone-600">
               <p className="font-bold">No posts waiting for public review.</p>
               <p className="text-sm mt-1">
-                When a kid checks &ldquo;Submit for Anonymous Public Blog&rdquo; (or you pick any post from the All Family Posts tab), it will appear here.
+                When a kid checks &ldquo;Submit for Anonymous Public Space&rdquo; (or you pick any post from the All Family Posts tab), it will appear here.
               </p>
             </div>
           ) : (
@@ -809,7 +809,7 @@ export default function AdminDashboard({
             <hr className="border-stone-200" />
             <div>
               <label className="block text-xs font-bold uppercase text-stone-500 mb-1">
-                Anonymous Public Blog Name (Static Export)
+                Anonymous Public Space Name (Static Export)
               </label>
               <input
                 type="text"
@@ -820,7 +820,7 @@ export default function AdminDashboard({
             </div>
             <div>
               <label className="block text-xs font-bold uppercase text-stone-500 mb-1">
-                Anonymous Public Blog Tagline
+                Anonymous Public Space Tagline
               </label>
               <input
                 type="text"
@@ -966,7 +966,7 @@ export default function AdminDashboard({
             <iframe
               key={previewNonce}
               src={`/api/admin/export-preview/index.html?v=${previewNonce}`}
-              title="Public Static Blog Preview"
+              title="Public Static Space Preview"
               className="w-full flex-1 bg-white"
             />
           </div>

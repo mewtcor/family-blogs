@@ -264,7 +264,7 @@ export default function ImageBlurModal({
 
         <div className="px-5 py-3.5 bg-white border-t border-slate-200 flex items-center justify-between gap-3">
           <p className="text-xs text-slate-500">
-            Saves a separate redacted copy for the public blog. Original LAN photo stays untouched.
+            Saves a separate redacted copy for the public space. Original LAN photo stays untouched.
           </p>
           <div className="flex gap-2">
             <button

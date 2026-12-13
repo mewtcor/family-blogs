@@ -130,8 +130,8 @@ export default async function PostDetailPage({
           >
             <ArrowLeft className="w-4 h-4" />{" "}
             {Number(post.author_id) === user.id
-              ? "Back to My Blog"
-              : `Back to ${String(post.author_name)}'s Blog`}
+              ? "Back to My Space"
+              : `Back to ${String(post.author_name)}'s Space`}
           </Link>
 
           <div className="flex items-center gap-2">
@@ -208,7 +208,7 @@ export default async function PostDetailPage({
 
             {user.role === "admin" && post.public_status === "pending" && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-500 border border-amber-400/30">
-                <Clock className="w-3 h-3" /> Queued for Public Blog
+                <Clock className="w-3 h-3" /> Queued for Public Space
               </span>
             )}
             {user.role === "admin" && post.public_status === "approved" && (
