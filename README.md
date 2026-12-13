@@ -15,6 +15,19 @@ A custom, self-hosted personal blogging & creative journal app designed for **ho
   - **Redaction Studio** with a **Smart Privacy Scanner** and built-in **Photo Blur Tool** (pixelates sensitive areas onto a separate public copy without modifying originals).
   - One-click **Build Static Public Site** into `./public-export` with **Live Preview** — ready to deploy to Cloudflare Pages, Netlify, or GitHub Pages.
 
+## Screenshots
+
+Captured from a fresh demo database (built-in demo accounts only). Names, usernames and home-network addresses are blurred.
+
+| | |
+|---|---|
+| **Sign in**<br>![Sign in](docs/screenshots/01-login.png) | **Kid's blog home** — entries, launchpad, note to parents<br>![Kid home](docs/screenshots/02-kid-home.png) |
+| **Reading a post**<br>![Post](docs/screenshots/03-post.png) | **Writing** — templates, rich editor, mood & tags<br>![Write](docs/screenshots/04-write-editor.png) |
+| **Customize** — themes, fonts, identity, favourites<br>![Customize](docs/screenshots/05-customize.png) | **Mood calendar**<br>![Mood calendar](docs/screenshots/06-mood-calendar.png) |
+| **Badges & stats**<br>![Badges](docs/screenshots/07-badges.png) | **Yearbook (print / PDF)**<br>![Yearbook](docs/screenshots/08-yearbook.png) |
+| **Parent Hub — public review queue**<br>![Parent hub](docs/screenshots/09-parent-dashboard.png) | **Parent Hub — all family posts**<br>![All posts](docs/screenshots/10-parent-all-posts.png) |
+| **Parent Hub — kids' launchpad**<br>![Launchpad](docs/screenshots/11-parent-launchpad.png) | **Parent Hub — site names & accounts**<br>![Accounts](docs/screenshots/12-parent-accounts.png) |
+
 ## Default Demo Accounts (Change Passwords & Names in Parent Hub)
 | Demo User | Username | Default Password | Role |
 | :--- | :--- | :--- | :--- |
