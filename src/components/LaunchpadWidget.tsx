@@ -9,6 +9,7 @@ import {
   Play,
   Plus,
   Rocket,
+  Search,
   X,
 } from "lucide-react";
 import type { ThemeConfig } from "@/lib/themes";
@@ -72,6 +73,19 @@ export default function LaunchpadWidget({
 
   const [absItem, setAbsItem] = useState<AbsContinueItem | null>(null);
   const [coverFailed, setCoverFailed] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  function handleGoogleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    window.open(
+      `https://www.google.com/search?safe=active&q=${encodeURIComponent(q)}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+    setSearchQuery("");
+  }
 
   useEffect(() => {
     if (!hasAbsToken) return;
@@ -160,8 +174,7 @@ export default function LaunchpadWidget({
   }
 
   const hasAnyTile = familyTools.length > 0 || customShortcuts.length > 0;
-  const showLaunchpadBar =
-    hasAnyTile || (isOwner && allowCustomShortcuts);
+  const showLaunchpadBar = true;
   const showMediaRow = Boolean(absItem || spotifyEmbedUrl);
 
   if (!showLaunchpadBar && !showMediaRow) return null;
@@ -232,8 +245,38 @@ export default function LaunchpadWidget({
             )}
           </div>
 
+          {/* Google Search Bar (opens results in a new tab, keeps blog open) */}
+          <form onSubmit={handleGoogleSearch} className="mb-3">
+            <div
+              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-indigo-500/50 transition ${
+                isDark
+                  ? "bg-slate-900/75 border-white/15"
+                  : "bg-black/[0.03] border-black/10"
+              }`}
+            >
+              <Search className="w-4 h-4 opacity-55 shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search Google..."
+                aria-label="Search Google in a new tab"
+                className="flex-1 min-w-0 bg-transparent text-xs sm:text-sm outline-none placeholder:opacity-60"
+              />
+              <button
+                type="submit"
+                disabled={!searchQuery.trim()}
+                title="Search Google in a new tab"
+                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 transition disabled:opacity-35"
+              >
+                Go
+              </button>
+            </div>
+          </form>
+
           {/* Launchpad Tiles (2-col sidebar grid) */}
-          <div className="grid grid-cols-2 gap-2">
+          {hasAnyTile && (
+            <div className="grid grid-cols-2 gap-2">
             {familyTools.map((tool) => (
               <a
                 key={tool.id}
@@ -278,6 +321,7 @@ export default function LaunchpadWidget({
               </div>
             ))}
           </div>
+          )}
 
           {/* Inline Add Shortcut Form */}
           {adding && isOwner && allowCustomShortcuts && (
