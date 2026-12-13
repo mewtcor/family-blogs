@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, hashPassword, mapUserRow } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { sanitizeLaunchpadTools } from "@/lib/launchpad";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -58,6 +59,40 @@ export async function PATCH(req: Request) {
   db.prepare(
     "UPDATE users SET display_name = ?, pen_name = ?, role = ? WHERE id = ?"
   ).run(display_name, pen_name, role, targetId);
+
+  if (Array.isArray(body.launchpad_hidden)) {
+    const hidden = body.launchpad_hidden
+      .map((x: unknown) => String(x).trim().slice(0, 40))
+      .filter(Boolean)
+      .slice(0, 30);
+    db.prepare("UPDATE users SET launchpad_hidden_json = ? WHERE id = ?").run(
+      JSON.stringify(hidden),
+      targetId
+    );
+  }
+
+  if (typeof body.allow_custom_shortcuts === "boolean") {
+    db.prepare("UPDATE users SET allow_custom_shortcuts = ? WHERE id = ?").run(
+      body.allow_custom_shortcuts ? 1 : 0,
+      targetId
+    );
+  }
+
+  if (Array.isArray(body.launchpad_custom)) {
+    const cleaned = sanitizeLaunchpadTools(body.launchpad_custom, 6);
+    db.prepare("UPDATE users SET launchpad_custom_json = ? WHERE id = ?").run(
+      JSON.stringify(cleaned),
+      targetId
+    );
+  }
+
+  if (typeof body.abs_api_token === "string") {
+    const tok = body.abs_api_token.trim().slice(0, 500);
+    db.prepare("UPDATE users SET abs_api_token = ? WHERE id = ?").run(
+      tok || null,
+      targetId
+    );
+  }
 
   if (typeof body.new_password === "string" && body.new_password.length >= 4) {
     db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(

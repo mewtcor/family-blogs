@@ -16,7 +16,11 @@ import {
   ExternalLink,
   Eye,
   X,
+  Plus,
+  Trash2,
+  Headphones,
 } from "lucide-react";
+import { parseLaunchpadTools, type LaunchpadTool } from "@/lib/launchpad";
 
 interface AdminPost {
   id: number;
@@ -39,6 +43,10 @@ interface AdminUser {
   avatar_emoji: string;
   post_count: number;
   storage_bytes: number;
+  launchpad_hidden: string[];
+  launchpad_custom: LaunchpadTool[];
+  allow_custom_shortcuts: boolean;
+  has_abs_token: boolean;
 }
 
 export default function AdminDashboard({
@@ -51,8 +59,16 @@ export default function AdminDashboard({
   initialSettings: Record<string, string>;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"queue" | "all" | "settings">("queue");
+  const [tab, setTab] = useState<"queue" | "all" | "launchpad" | "settings">("queue");
   const [authorFilter, setAuthorFilter] = useState("all");
+
+  // Launchpad state
+  const [tools, setTools] = useState<LaunchpadTool[]>(() =>
+    parseLaunchpadTools(initialSettings.launchpad_tools_json)
+  );
+  const [toolsSaved, setToolsSaved] = useState(false);
+  const [absTokenDrafts, setAbsTokenDrafts] = useState<Record<number, string>>({});
+  const [kidSavedId, setKidSavedId] = useState<number | null>(null);
 
   // Settings state
   const [siteName, setSiteName] = useState(
@@ -158,6 +174,62 @@ export default function AdminDashboard({
     }
   }
 
+  async function saveLaunchpadTools(e: React.FormEvent) {
+    e.preventDefault();
+    setToolsSaved(false);
+    const res = await fetch("/api/admin/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ launchpad_tools: tools }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.settings?.launchpad_tools_json) {
+        setTools(parseLaunchpadTools(data.settings.launchpad_tools_json, false));
+      }
+      setToolsSaved(true);
+      router.refresh();
+    }
+  }
+
+  async function patchKidLaunchpad(
+    userId: number,
+    payload: {
+      launchpad_hidden?: string[];
+      allow_custom_shortcuts?: boolean;
+      launchpad_custom?: LaunchpadTool[];
+      abs_api_token?: string;
+    }
+  ) {
+    const res = await fetch("/api/admin/users", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: userId, ...payload }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.user) {
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.id === userId
+              ? {
+                  ...u,
+                  launchpad_hidden: data.user.launchpad_hidden ?? u.launchpad_hidden,
+                  launchpad_custom: data.user.launchpad_custom ?? u.launchpad_custom,
+                  allow_custom_shortcuts:
+                    data.user.allow_custom_shortcuts ?? u.allow_custom_shortcuts,
+                  has_abs_token: data.user.has_abs_token ?? u.has_abs_token,
+                }
+              : u
+          )
+        );
+      }
+      setKidSavedId(userId);
+      setTimeout(() => setKidSavedId((curr) => (curr === userId ? null : curr)), 2000);
+      router.refresh();
+    }
+  }
+
   function formatBytes(bytes: number) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -244,6 +316,17 @@ export default function AdminDashboard({
           }`}
         >
           <Users className="w-4 h-4" /> All Family Posts ({initialPosts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("launchpad")}
+          className={`px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 ${
+            tab === "launchpad"
+              ? "bg-indigo-600 text-white"
+              : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
+          }`}
+        >
+          <Rocket className="w-4 h-4" /> Kids&apos; Launchpad
         </button>
         <button
           type="button"
@@ -387,6 +470,302 @@ export default function AdminDashboard({
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Kids' Launchpad */}
+      {tab === "launchpad" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Shared Family Tools */}
+          <form
+            onSubmit={saveLaunchpadTools}
+            className="rounded-2xl bg-white border border-stone-200 p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-extrabold text-lg text-stone-900">
+                  Shared Family Tools
+                </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Shown on kids&apos; homepages. The Audiobookshelf URL is also used for live &ldquo;Continue Listening&rdquo;.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setTools((prev) => [
+                    ...prev,
+                    {
+                      id: `tool_${Date.now().toString(36)}`,
+                      label: "",
+                      url: "https://",
+                      icon: "🌐",
+                    },
+                  ])
+                }
+                disabled={tools.length >= 12}
+                className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold inline-flex items-center gap-1 shrink-0 disabled:opacity-40"
+              >
+                <Plus className="w-3.5 h-3.5" /> Add Tool
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {tools.map((tool, idx) => (
+                <div
+                  key={tool.id}
+                  className="rounded-xl border border-stone-200 p-3 space-y-2 bg-stone-50/50"
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={tool.icon}
+                      onChange={(e) => {
+                        setToolsSaved(false);
+                        setTools((prev) =>
+                          prev.map((t, i) =>
+                            i === idx ? { ...t, icon: e.target.value } : t
+                          )
+                        );
+                      }}
+                      className="w-12 text-center rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-base"
+                      title="Emoji icon"
+                      maxLength={8}
+                    />
+                    <input
+                      type="text"
+                      value={tool.label}
+                      onChange={(e) => {
+                        setToolsSaved(false);
+                        setTools((prev) =>
+                          prev.map((t, i) =>
+                            i === idx ? { ...t, label: e.target.value } : t
+                          )
+                        );
+                      }}
+                      placeholder="Tool name (e.g. Audiobookshelf)"
+                      className="flex-1 rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-semibold text-stone-900"
+                      maxLength={32}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setToolsSaved(false);
+                        setTools((prev) => prev.filter((_, i) => i !== idx));
+                      }}
+                      className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50"
+                      title="Remove tool"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={tool.url}
+                    onChange={(e) => {
+                      setToolsSaved(false);
+                      setTools((prev) =>
+                        prev.map((t, i) =>
+                          i === idx ? { ...t, url: e.target.value } : t
+                        )
+                      );
+                    }}
+                    placeholder="http://192.168.4.20:13378 or https://..."
+                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-mono text-stone-700"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              {toolsSaved ? (
+                <span className="text-xs font-bold text-emerald-600">
+                  ✓ Launchpad tools saved!
+                </span>
+              ) : (
+                <span className="text-xs text-stone-400">
+                  Never exported to the public static site.
+                </span>
+              )}
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold"
+              >
+                Save Shared Tools
+              </button>
+            </div>
+          </form>
+
+          {/* Per-Kid Controls & Audiobookshelf Tokens */}
+          <div className="rounded-2xl bg-white border border-stone-200 p-5 space-y-4">
+            <div>
+              <h2 className="font-extrabold text-lg text-stone-900">
+                Per-Kid Access &amp; Audiobookshelf
+              </h2>
+              <p className="text-xs text-stone-500 mt-0.5">
+                Choose which tools appear per kid, toggle custom shortcuts, and paste each kid&apos;s Audiobookshelf API token for live Continue Listening.
+              </p>
+            </div>
+
+            {users
+              .filter((u) => u.role === "author")
+              .map((kid) => (
+                <div
+                  key={kid.id}
+                  className="rounded-xl border border-stone-200 p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-extrabold text-sm text-stone-900 flex items-center gap-1.5">
+                      <span className="text-lg">{kid.avatar_emoji}</span>
+                      {kid.display_name}
+                      <span className="text-xs font-normal text-stone-400">
+                        (@{kid.username})
+                      </span>
+                    </div>
+                    {kidSavedId === kid.id && (
+                      <span className="text-xs font-bold text-emerald-600">
+                        ✓ Saved
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Shared tool checkboxes */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {tools.map((tool) => {
+                      const visible = !kid.launchpad_hidden.includes(tool.id);
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          onClick={() => {
+                            const nextHidden = visible
+                              ? [...kid.launchpad_hidden, tool.id]
+                              : kid.launchpad_hidden.filter((id) => id !== tool.id);
+                            void patchKidLaunchpad(kid.id, {
+                              launchpad_hidden: nextHidden,
+                            });
+                          }}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+                            visible
+                              ? "bg-indigo-50 border-indigo-300 text-indigo-800"
+                              : "bg-stone-50 border-stone-200 text-stone-400 line-through"
+                          }`}
+                        >
+                          {tool.icon} {tool.label || "Untitled"}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Allow custom shortcuts toggle */}
+                  <label className="flex items-center gap-2 text-xs font-semibold text-stone-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={kid.allow_custom_shortcuts}
+                      onChange={(e) =>
+                        void patchKidLaunchpad(kid.id, {
+                          allow_custom_shortcuts: e.target.checked,
+                        })
+                      }
+                      className="rounded border-stone-300 text-indigo-600"
+                    />
+                    Allow {kid.display_name} to add custom shortcuts (up to 6)
+                  </label>
+
+                  {/* Show kid's custom shortcuts if any */}
+                  {kid.launchpad_custom.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-[11px] font-bold uppercase text-stone-400">
+                        Custom shortcuts added by {kid.display_name}:
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {kid.launchpad_custom.map((cs) => (
+                          <span
+                            key={cs.id}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-stone-100 text-xs text-stone-700"
+                            title={cs.url}
+                          >
+                            {cs.icon} {cs.label}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void patchKidLaunchpad(kid.id, {
+                                  launchpad_custom: kid.launchpad_custom.filter(
+                                    (x) => x.id !== cs.id
+                                  ),
+                                })
+                              }
+                              className="text-stone-400 hover:text-rose-600 ml-0.5"
+                              title="Remove shortcut"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Audiobookshelf API Token */}
+                  <div className="pt-2 border-t border-stone-100 space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-stone-700 inline-flex items-center gap-1">
+                        <Headphones className="w-3.5 h-3.5 text-indigo-500" />
+                        Audiobookshelf API Token
+                      </span>
+                      <span
+                        className={`text-[11px] font-bold ${
+                          kid.has_abs_token ? "text-emerald-600" : "text-stone-400"
+                        }`}
+                      >
+                        {kid.has_abs_token ? "✓ Connected" : "Not set"}
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <input
+                        type="password"
+                        value={absTokenDrafts[kid.id] || ""}
+                        onChange={(e) =>
+                          setAbsTokenDrafts((prev) => ({
+                            ...prev,
+                            [kid.id]: e.target.value,
+                          }))
+                        }
+                        placeholder={
+                          kid.has_abs_token
+                            ? "Paste new token to replace..."
+                            : "Paste Audiobookshelf user API token..."
+                        }
+                        className="flex-1 rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs text-stone-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const tok = (absTokenDrafts[kid.id] || "").trim();
+                          if (!tok) return;
+                          void patchKidLaunchpad(kid.id, { abs_api_token: tok });
+                          setAbsTokenDrafts((prev) => ({ ...prev, [kid.id]: "" }));
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold"
+                      >
+                        Save
+                      </button>
+                      {kid.has_abs_token && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void patchKidLaunchpad(kid.id, { abs_api_token: "" })
+                          }
+                          className="px-2.5 py-1.5 rounded-lg border border-stone-200 text-stone-600 hover:bg-rose-50 hover:text-rose-600 text-xs font-bold"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
           </div>
         </div>
       )}

@@ -12,9 +12,11 @@ import {
 } from "lucide-react";
 import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
+import { parseLaunchpadTools } from "@/lib/launchpad";
 import { getTheme } from "@/lib/themes";
 import AppShell from "@/components/AppShell";
 import BucketListWidget from "@/components/BucketListWidget";
+import LaunchpadWidget from "@/components/LaunchpadWidget";
 import BlogBrowser, {
   type GalleryItem,
   type WritingStats,
@@ -133,6 +135,9 @@ export default async function UserBlogPage({
   const fav = owner.favorites || {};
   const hasFavorites = fav.game || fav.movie || fav.song || fav.food;
   const isOwner = viewer.id === owner.id;
+  const allFamilyTools = parseLaunchpadTools(settings.launchpad_tools_json);
+  const hiddenSet = new Set(owner.launchpad_hidden || []);
+  const visibleFamilyTools = allFamilyTools.filter((t) => !hiddenSet.has(t.id));
 
   return (
     <AppShell
@@ -217,6 +222,19 @@ export default async function UserBlogPage({
           </div>
         </div>
       </section>
+
+      {/* Personal Launchpad + Continue Listening + Soundtrack */}
+      <LaunchpadWidget
+        ownerUsername={owner.username}
+        ownerName={owner.display_name}
+        familyTools={visibleFamilyTools}
+        initialCustomShortcuts={owner.launchpad_custom}
+        allowCustomShortcuts={owner.allow_custom_shortcuts}
+        hasAbsToken={owner.has_abs_token}
+        spotifyEmbedUrl={owner.spotify_embed_url}
+        isOwner={isOwner}
+        theme={theme}
+      />
 
       {/* Currently... Widget */}
       {hasCurrently && (

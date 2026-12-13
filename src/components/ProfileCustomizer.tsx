@@ -14,6 +14,7 @@ import {
   type FontStyleId,
   type ThemeId,
 } from "@/lib/themes";
+import { parseSpotifyEmbedUrl } from "@/lib/launchpad";
 import AppShell from "./AppShell";
 import DoodlePadModal from "./DoodlePadModal";
 
@@ -56,6 +57,8 @@ export default function ProfileCustomizer({
   const [favMovie, setFavMovie] = useState(user.favorites?.movie || "");
   const [favSong, setFavSong] = useState(user.favorites?.song || "");
   const [favFood, setFavFood] = useState(user.favorites?.food || "");
+  const [spotifyUrl, setSpotifyUrl] = useState(user.spotify_embed_url || "");
+  const [spotifyError, setSpotifyError] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState(false);
@@ -85,6 +88,7 @@ export default function ProfileCustomizer({
     e.preventDefault();
     setSaving(true);
     setSavedMsg(false);
+    setSpotifyError("");
     try {
       const res = await fetch("/api/profile", {
         method: "PATCH",
@@ -105,13 +109,21 @@ export default function ProfileCustomizer({
             song: favSong,
             food: favFood,
           },
+          spotify_embed_url: spotifyUrl.trim() || null,
           new_password: newPassword.length >= 4 ? newPassword : undefined,
         }),
       });
       if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data?.user) {
+          setSpotifyUrl(data.user.spotify_embed_url || "");
+        }
         setNewPassword("");
         setSavedMsg(true);
         router.refresh();
+      } else {
+        const data = await res.json().catch(() => ({}));
+        if (data.error) setSpotifyError(data.error);
       }
     } finally {
       setSaving(false);
@@ -513,9 +525,57 @@ export default function ProfileCustomizer({
           </div>
         </section>
 
+        {/* My Soundtrack (Spotify Embed) */}
+        <section className={`rounded-2xl border p-5 space-y-3 ${theme.cardBg} ${theme.cardBorder}`}>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-extrabold text-lg">6. My Soundtrack (Spotify) 🎵</h2>
+              <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
+                Paste any Spotify playlist, album, or song link to pin a mini-player on your homepage.
+              </p>
+            </div>
+            {spotifyUrl && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSpotifyUrl("");
+                  setSpotifyError("");
+                }}
+                className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-bold"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <input
+            type="text"
+            value={spotifyUrl}
+            onChange={(e) => {
+              setSpotifyUrl(e.target.value);
+              setSpotifyError("");
+            }}
+            className={inputClass}
+            placeholder="https://open.spotify.com/playlist/... or track link"
+          />
+          {spotifyError && (
+            <p className="text-xs font-bold text-rose-500">{spotifyError}</p>
+          )}
+          {parseSpotifyEmbedUrl(spotifyUrl) && (
+            <iframe
+              src={parseSpotifyEmbedUrl(spotifyUrl)!}
+              width="100%"
+              height="152"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+              className="rounded-xl border-0"
+              title="Spotify Soundtrack Preview"
+            />
+          )}
+        </section>
+
         {/* Optional Password Change */}
         <section className={`rounded-2xl border p-5 ${theme.cardBg} ${theme.cardBorder}`}>
-          <h2 className="font-extrabold text-lg mb-2">6. Change Password (Optional)</h2>
+          <h2 className="font-extrabold text-lg mb-2">7. Change Password (Optional)</h2>
           <input
             type="password"
             value={newPassword}

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { getDb } from "./db";
+import { sanitizeLaunchpadTools, type LaunchpadTool } from "./launchpad";
 
 export const SESSION_COOKIE = "fb_session";
 
@@ -36,6 +37,11 @@ export interface UserProfile {
     text: string;
     done: boolean;
   }[];
+  launchpad_hidden: string[];
+  launchpad_custom: LaunchpadTool[];
+  allow_custom_shortcuts: boolean;
+  spotify_embed_url: string | null;
+  has_abs_token: boolean;
   created_at: string;
 }
 
@@ -59,6 +65,22 @@ export function mapUserRow(row: Record<string, unknown>): UserProfile {
   } catch {
     bucket_list = [];
   }
+  let launchpad_hidden: string[] = [];
+  try {
+    const parsed = JSON.parse(String(row.launchpad_hidden_json || "[]"));
+    if (Array.isArray(parsed)) {
+      launchpad_hidden = parsed.map((x) => String(x));
+    }
+  } catch {
+    launchpad_hidden = [];
+  }
+  let launchpad_custom: LaunchpadTool[] = [];
+  try {
+    const parsed = JSON.parse(String(row.launchpad_custom_json || "[]"));
+    launchpad_custom = sanitizeLaunchpadTools(parsed, 6);
+  } catch {
+    launchpad_custom = [];
+  }
   return {
     id: Number(row.id),
     username: String(row.username),
@@ -78,6 +100,18 @@ export function mapUserRow(row: Record<string, unknown>): UserProfile {
     currently,
     favorites,
     bucket_list,
+    launchpad_hidden,
+    launchpad_custom,
+    allow_custom_shortcuts:
+      row.allow_custom_shortcuts === undefined
+        ? true
+        : Boolean(Number(row.allow_custom_shortcuts)),
+    spotify_embed_url: row.spotify_embed_url
+      ? String(row.spotify_embed_url)
+      : null,
+    has_abs_token: Boolean(
+      typeof row.abs_api_token === "string" && row.abs_api_token.trim().length > 0
+    ),
     created_at: String(row.created_at),
   };
 }

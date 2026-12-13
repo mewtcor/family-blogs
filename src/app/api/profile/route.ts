@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser, hashPassword, mapUserRow } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { parseSpotifyEmbedUrl, sanitizeLaunchpadTools } from "@/lib/launchpad";
 import { BG_PATTERNS, FONT_STYLES, THEMES } from "@/lib/themes";
 
 export async function PATCH(req: Request) {
@@ -78,11 +79,39 @@ export async function PATCH(req: Request) {
         .filter((i: { text: string }) => i.text.length > 0)
     : user.bucket_list;
 
+  let spotify_embed_url = user.spotify_embed_url;
+  if (body.spotify_embed_url !== undefined) {
+    if (body.spotify_embed_url === null || String(body.spotify_embed_url).trim() === "") {
+      spotify_embed_url = null;
+    } else {
+      const parsed = parseSpotifyEmbedUrl(String(body.spotify_embed_url));
+      if (!parsed) {
+        return NextResponse.json(
+          { error: "Please paste a valid Spotify playlist, album, or track link." },
+          { status: 400 }
+        );
+      }
+      spotify_embed_url = parsed;
+    }
+  }
+
+  let launchpad_custom = user.launchpad_custom;
+  if (Array.isArray(body.launchpad_custom)) {
+    if (!user.allow_custom_shortcuts && user.role === "author") {
+      return NextResponse.json(
+        { error: "Custom shortcuts are currently disabled by Parent Admin." },
+        { status: 403 }
+      );
+    }
+    launchpad_custom = sanitizeLaunchpadTools(body.launchpad_custom, 6);
+  }
+
   db.prepare(
     `UPDATE users
      SET theme = ?, font_style = ?, bg_pattern = ?, banner_image = ?,
          avatar_emoji = ?, blog_title = ?, blog_bio = ?, pen_name = ?,
-         currently_json = ?, favorites_json = ?, bucket_list_json = ?
+         currently_json = ?, favorites_json = ?, bucket_list_json = ?,
+         spotify_embed_url = ?, launchpad_custom_json = ?
      WHERE id = ?`
   ).run(
     theme,
@@ -96,6 +125,8 @@ export async function PATCH(req: Request) {
     JSON.stringify(currently),
     JSON.stringify(favorites),
     JSON.stringify(bucket_list),
+    spotify_embed_url,
+    JSON.stringify(launchpad_custom),
     user.id
   );
 

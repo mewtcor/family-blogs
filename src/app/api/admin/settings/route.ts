@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getSettings, setSetting } from "@/lib/db";
+import { sanitizeHttpUrl, sanitizeLaunchpadTools } from "@/lib/launchpad";
 
 const ALLOWED_KEYS = [
   "site_name",
@@ -27,6 +28,23 @@ export async function PATCH(req: Request) {
   for (const key of ALLOWED_KEYS) {
     if (typeof body[key] === "string") {
       setSetting(key, body[key].trim().slice(0, 120));
+    }
+  }
+
+  if (Array.isArray(body.launchpad_tools)) {
+    const cleaned = sanitizeLaunchpadTools(body.launchpad_tools, 12);
+    setSetting("launchpad_tools_json", JSON.stringify(cleaned));
+  }
+
+  if (typeof body.abs_base_url === "string") {
+    const trimmed = body.abs_base_url.trim();
+    if (!trimmed) {
+      setSetting("abs_base_url", "");
+    } else {
+      const valid = sanitizeHttpUrl(trimmed);
+      if (valid) {
+        setSetting("abs_base_url", valid.replace(/\/+$/, ""));
+      }
     }
   }
 

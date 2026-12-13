@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
+import { DEFAULT_LAUNCHPAD_TOOLS } from "./launchpad";
 
 // Load Node 24's built-in node:sqlite without letting webpack try to bundle it
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -136,6 +137,8 @@ function initSchema(db: SqliteDb) {
     site_tagline: "Stories, sketches, reviews & memories",
     public_site_name: "The InkBox",
     public_site_tagline: "Stories, reviews & sketches from young writers",
+    launchpad_tools_json: JSON.stringify(DEFAULT_LAUNCHPAD_TOOLS),
+    abs_base_url: "",
   };
 
   const upsertSetting = db.prepare(
@@ -167,6 +170,21 @@ function initSchema(db: SqliteDb) {
   }
   if (!userCols.has("bucket_list_json")) {
     db.exec("ALTER TABLE users ADD COLUMN bucket_list_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("launchpad_hidden_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN launchpad_hidden_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("launchpad_custom_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN launchpad_custom_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("allow_custom_shortcuts")) {
+    db.exec("ALTER TABLE users ADD COLUMN allow_custom_shortcuts INTEGER NOT NULL DEFAULT 1");
+  }
+  if (!userCols.has("abs_api_token")) {
+    db.exec("ALTER TABLE users ADD COLUMN abs_api_token TEXT");
+  }
+  if (!userCols.has("spotify_embed_url")) {
+    db.exec("ALTER TABLE users ADD COLUMN spotify_embed_url TEXT");
   }
 
   const postCols = new Set(
