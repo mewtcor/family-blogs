@@ -68,7 +68,7 @@ export default function AppShell({
             : "bg-white/90 border-black/10 text-slate-900"
         }`}
       >
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <Link
             href={homeHref}
             className="flex items-center gap-2.5 font-extrabold text-lg tracking-tight"
@@ -151,7 +151,7 @@ export default function AppShell({
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-4 py-7">{children}</main>
+      <main className="max-w-6xl mx-auto px-4 py-7">{children}</main>
     </div>
   );
 }

@@ -48,5 +48,17 @@ export async function PATCH(req: Request) {
     }
   }
 
+  if (typeof body.parent_notify_webhook === "string") {
+    const trimmed = body.parent_notify_webhook.trim();
+    if (!trimmed) {
+      setSetting("parent_notify_webhook", "");
+    } else {
+      const valid = sanitizeHttpUrl(trimmed);
+      if (valid) {
+        setSetting("parent_notify_webhook", valid);
+      }
+    }
+  }
+
   return NextResponse.json({ settings: getSettings() });
 }

@@ -130,6 +130,19 @@ function initSchema(db: SqliteDb) {
       body TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS parent_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      category TEXT NOT NULL DEFAULT 'school' CHECK(category IN ('school', 'fee', 'event', 'other')),
+      message TEXT NOT NULL,
+      due_date TEXT,
+      status TEXT NOT NULL DEFAULT 'sent' CHECK(status IN ('sent', 'seen', 'done')),
+      parent_reply TEXT,
+      responded_by TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   const defaultSettings: Record<string, string> = {
@@ -139,6 +152,7 @@ function initSchema(db: SqliteDb) {
     public_site_tagline: "Stories, reviews & sketches from young writers",
     launchpad_tools_json: JSON.stringify(DEFAULT_LAUNCHPAD_TOOLS),
     abs_base_url: "",
+    parent_notify_webhook: "",
   };
 
   const upsertSetting = db.prepare(

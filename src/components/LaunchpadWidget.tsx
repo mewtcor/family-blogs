@@ -175,7 +175,7 @@ export default function LaunchpadWidget({
     : "w-full px-3 py-2 rounded-xl border border-stone-300 bg-white text-stone-900 text-sm";
 
   return (
-    <section className="space-y-3 mb-6">
+    <section className="space-y-3.5">
       {showLaunchpadBar && (
         <div
           className={`rounded-2xl border p-4 ${theme.cardBg} ${theme.cardBorder}`}
@@ -232,36 +232,36 @@ export default function LaunchpadWidget({
             )}
           </div>
 
-          {/* Launchpad Tiles */}
-          <div className="flex flex-wrap gap-2">
+          {/* Launchpad Tiles (2-col sidebar grid) */}
+          <div className="grid grid-cols-2 gap-2">
             {familyTools.map((tool) => (
               <a
                 key={tool.id}
                 href={tool.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border text-sm font-bold transition hover:-translate-y-0.5 shadow-sm ${tileClass}`}
+                className={`group flex items-center gap-2 px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold transition hover:-translate-y-0.5 shadow-sm min-w-0 ${tileClass}`}
               >
-                <span className="text-base leading-none">{tool.icon}</span>
-                <span>{tool.label}</span>
-                <ExternalLink className="w-3 h-3 opacity-40 group-hover:opacity-90 transition" />
+                <span className="text-base leading-none shrink-0">{tool.icon}</span>
+                <span className="truncate flex-1">{tool.label}</span>
+                <ExternalLink className="w-3 h-3 opacity-35 group-hover:opacity-90 transition shrink-0" />
               </a>
             ))}
 
             {customShortcuts.map((item) => (
-              <div key={item.id} className="relative inline-flex items-center">
+              <div key={item.id} className="relative min-w-0">
                 <a
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`group inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-dashed text-sm font-bold transition hover:-translate-y-0.5 ${tileClass} ${
-                    editing ? "pr-8" : ""
+                  className={`group flex items-center gap-2 px-3 py-2 rounded-xl border border-dashed text-xs sm:text-sm font-bold transition hover:-translate-y-0.5 min-w-0 ${tileClass} ${
+                    editing ? "pr-7" : ""
                   }`}
                 >
-                  <span className="text-base leading-none">{item.icon}</span>
-                  <span>{item.label}</span>
+                  <span className="text-base leading-none shrink-0">{item.icon}</span>
+                  <span className="truncate flex-1">{item.label}</span>
                   {!editing && (
-                    <ExternalLink className="w-3 h-3 opacity-40 group-hover:opacity-90 transition" />
+                    <ExternalLink className="w-3 h-3 opacity-35 group-hover:opacity-90 transition shrink-0" />
                   )}
                 </a>
                 {editing && (
@@ -270,7 +270,7 @@ export default function LaunchpadWidget({
                     disabled={saving}
                     onClick={() => handleRemove(item.id)}
                     title="Remove shortcut"
-                    className="absolute right-1.5 w-5 h-5 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center transition"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center transition"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -305,7 +305,7 @@ export default function LaunchpadWidget({
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div className="space-y-2">
                 <input
                   type="text"
                   value={newLabel}
@@ -357,18 +357,14 @@ export default function LaunchpadWidget({
         </div>
       )}
 
-      {/* Optional Live Media Row: Audiobookshelf Continue Listening + Spotify Soundtrack */}
+      {/* Optional Live Media Stack: Audiobookshelf Continue Listening + Spotify Soundtrack */}
       {showMediaRow && (
-        <div
-          className={`grid grid-cols-1 ${
-            absItem && spotifyEmbedUrl ? "md:grid-cols-2" : ""
-          } gap-3`}
-        >
+        <div className="space-y-3.5">
           {absItem && (
             <div
-              className={`rounded-2xl border p-4 flex items-center gap-3.5 ${theme.cardBg} ${theme.cardBorder}`}
+              className={`rounded-2xl border p-3.5 flex items-center gap-3 ${theme.cardBg} ${theme.cardBorder}`}
             >
-              <div className="w-16 h-16 rounded-xl overflow-hidden bg-indigo-500/15 border border-black/10 shrink-0 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl overflow-hidden bg-indigo-500/15 border border-black/10 shrink-0 flex items-center justify-center">
                 {!coverFailed ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -378,7 +374,7 @@ export default function LaunchpadWidget({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <Headphones className="w-7 h-7 opacity-60" />
+                  <Headphones className="w-6 h-6 opacity-60" />
                 )}
               </div>
 
@@ -388,15 +384,10 @@ export default function LaunchpadWidget({
                 >
                   <Headphones className="w-3 h-3" /> Continue Listening
                 </div>
-                <div className="font-extrabold text-sm truncate mt-0.5">
+                <div className="font-extrabold text-xs sm:text-sm truncate mt-0.5">
                   {absItem.title}
                 </div>
-                {absItem.author && (
-                  <div className={`text-xs truncate ${theme.textMuted}`}>
-                    {absItem.author}
-                  </div>
-                )}
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-1.5 flex items-center gap-2">
                   <div className="flex-1 h-1.5 rounded-full bg-black/15 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-indigo-500 transition-all"
@@ -404,12 +395,9 @@ export default function LaunchpadWidget({
                     />
                   </div>
                   <span
-                    className={`text-[11px] font-bold shrink-0 ${theme.textMuted}`}
+                    className={`text-[10px] font-bold shrink-0 ${theme.textMuted}`}
                   >
                     {absItem.progressPct}%
-                    {formatRemaining(absItem.currentTime, absItem.duration)
-                      ? ` · ${formatRemaining(absItem.currentTime, absItem.duration)}`
-                      : ""}
                   </span>
                 </div>
               </div>
@@ -418,9 +406,9 @@ export default function LaunchpadWidget({
                 href={absItem.resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 shadow transition"
+                className="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center gap-1 shrink-0 shadow transition"
               >
-                <Play className="w-3.5 h-3.5 fill-current" /> Resume
+                <Play className="w-3 h-3 fill-current" /> Play
               </a>
             </div>
           )}

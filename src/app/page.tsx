@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
+import { mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
 import AppShell from "@/components/AppShell";
 import LoginView from "@/components/LoginView";
+import ParentNotesInbox from "@/components/ParentNotesInbox";
 import PostCard, { type PostSummary } from "@/components/PostCard";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +72,17 @@ export default async function HomePage() {
 
   const theme = getTheme(user.theme);
 
+  const noteRows = db
+    .prepare(
+      `SELECT n.*, u.display_name as author_name, u.username as author_username, u.avatar_emoji as author_avatar
+       FROM parent_notes n
+       JOIN users u ON u.id = n.author_id
+       ORDER BY CASE n.status WHEN 'sent' THEN 0 WHEN 'seen' THEN 1 ELSE 2 END ASC, n.created_at DESC
+       LIMIT 60`
+    )
+    .all();
+  const parentNotes = noteRows.map(mapParentNoteRow);
+
   return (
     <AppShell user={user} siteName={siteName}>
       <section
@@ -98,6 +111,12 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+
+      <ParentNotesInbox
+        initialNotes={parentNotes}
+        theme={theme}
+        canDelete={user.role === "admin"}
+      />
 
       <section className="mb-8">
         <h2 className="text-sm font-bold uppercase tracking-wider opacity-70 mb-3">

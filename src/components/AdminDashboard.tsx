@@ -83,6 +83,9 @@ export default function AdminDashboard({
   const [publicSiteTagline, setPublicSiteTagline] = useState(
     initialSettings.public_site_tagline || ""
   );
+  const [parentNotifyWebhook, setParentNotifyWebhook] = useState(
+    initialSettings.parent_notify_webhook || ""
+  );
   const [settingsSaved, setSettingsSaved] = useState(false);
 
   // Export state
@@ -136,6 +139,7 @@ export default function AdminDashboard({
         site_tagline: siteTagline,
         public_site_name: publicSiteName,
         public_site_tagline: publicSiteTagline,
+        parent_notify_webhook: parentNotifyWebhook,
       }),
     });
     if (res.ok) {
@@ -824,6 +828,22 @@ export default function AdminDashboard({
                 onChange={(e) => setPublicSiteTagline(e.target.value)}
                 className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-sm text-stone-900"
               />
+            </div>
+            <hr className="border-stone-200" />
+            <div>
+              <label className="block text-xs font-bold uppercase text-stone-500 mb-1">
+                Phone Alert Webhook for Kids&apos; Notes (Optional)
+              </label>
+              <input
+                type="text"
+                value={parentNotifyWebhook}
+                onChange={(e) => setParentNotifyWebhook(e.target.value)}
+                placeholder="https://ntfy.sh/your-family-topic (or Discord / Telegram URL)"
+                className="w-full rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-mono text-stone-900"
+              />
+              <p className="text-[11px] text-stone-400 mt-1">
+                Pings your phone instantly when a kid sends a note to Mom &amp; Dad. Leave blank to use the in-app Parent Inbox only.
+              </p>
             </div>
             <div className="flex items-center justify-between pt-2">
               {settingsSaved ? (
