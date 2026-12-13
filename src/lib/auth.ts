@@ -1,0 +1,134 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+import bcrypt from "bcryptjs";
+import { getDb } from "./db";
+
+export const SESSION_COOKIE = "fb_session";
+
+export interface UserProfile {
+  id: number;
+  username: string;
+  display_name: string;
+  pen_name: string;
+  role: "admin" | "reader" | "author";
+  avatar_emoji: string;
+  banner_color: string;
+  banner_image: string | null;
+  theme: string;
+  font_style: string;
+  bg_pattern: string;
+  blog_title: string;
+  blog_bio: string;
+  currently: {
+    playing?: string;
+    reading?: string;
+    watching?: string;
+    mood?: string;
+  };
+  favorites: {
+    game?: string;
+    movie?: string;
+    song?: string;
+    food?: string;
+  };
+  bucket_list: {
+    id: string;
+    text: string;
+    done: boolean;
+  }[];
+  created_at: string;
+}
+
+export function mapUserRow(row: Record<string, unknown>): UserProfile {
+  let currently = {};
+  try {
+    currently = JSON.parse(String(row.currently_json || "{}"));
+  } catch {
+    currently = {};
+  }
+  let favorites = {};
+  try {
+    favorites = JSON.parse(String(row.favorites_json || "{}"));
+  } catch {
+    favorites = {};
+  }
+  let bucket_list: UserProfile["bucket_list"] = [];
+  try {
+    const parsed = JSON.parse(String(row.bucket_list_json || "[]"));
+    if (Array.isArray(parsed)) bucket_list = parsed;
+  } catch {
+    bucket_list = [];
+  }
+  return {
+    id: Number(row.id),
+    username: String(row.username),
+    display_name: String(row.display_name),
+    pen_name: String(row.pen_name),
+    role: row.role as UserProfile["role"],
+    avatar_emoji: String(row.avatar_emoji || "✨"),
+    banner_color: String(
+      row.banner_color || "from-indigo-500 via-purple-500 to-pink-500"
+    ),
+    banner_image: row.banner_image ? String(row.banner_image) : null,
+    theme: String(row.theme || "cozy"),
+    font_style: String(row.font_style || "modern"),
+    bg_pattern: String(row.bg_pattern || "clean"),
+    blog_title: String(row.blog_title || ""),
+    blog_bio: String(row.blog_bio || ""),
+    currently,
+    favorites,
+    bucket_list,
+    created_at: String(row.created_at),
+  };
+}
+
+export async function getCurrentUser(): Promise<UserProfile | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!token) return null;
+
+  const db = getDb();
+  const row = db
+    .prepare(
+      `SELECT u.* FROM sessions s
+       JOIN users u ON u.id = s.user_id
+       WHERE s.token = ? AND s.expires_at > ?`
+    )
+    .get(token, new Date().toISOString());
+
+  if (!row) return null;
+  return mapUserRow(row);
+}
+
+export function createSession(userId: number): { token: string; expiresAt: Date } {
+  const db = getDb();
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 30); // 30 days
+  db.prepare(
+    "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)"
+  ).run(token, userId, expiresAt.toISOString());
+  return { token, expiresAt };
+}
+
+export function deleteSession(token: string): void {
+  const db = getDb();
+  db.prepare("DELETE FROM sessions WHERE token = ?").run(token);
+}
+
+export function verifyCredentials(
+  username: string,
+  password: string
+): UserProfile | null {
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM users WHERE LOWER(username) = LOWER(?)")
+    .get(username.trim());
+  if (!row) return null;
+  const ok = bcrypt.compareSync(password, String(row.password_hash));
+  if (!ok) return null;
+  return mapUserRow(row);
+}
+
+export function hashPassword(password: string): string {
+  return bcrypt.hashSync(password, 10);
+}

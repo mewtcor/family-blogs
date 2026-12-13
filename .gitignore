@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+data/
+public-export/
+BRAINSTORM.md
+.env
+.env.local
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
