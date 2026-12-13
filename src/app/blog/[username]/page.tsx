@@ -16,6 +16,7 @@ import { parseLaunchpadTools } from "@/lib/launchpad";
 import { mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
 import AppShell from "@/components/AppShell";
+import UserAvatar from "@/components/UserAvatar";
 import BucketListWidget from "@/components/BucketListWidget";
 import KidParentNoteWidget from "@/components/KidParentNoteWidget";
 import LaunchpadWidget from "@/components/LaunchpadWidget";
@@ -131,7 +132,10 @@ export default async function UserBlogPage({
     videoCount: gallery.filter((g) => g.kind === "video").length,
   };
 
-  const theme = getTheme(owner.theme);
+  const theme = getTheme(owner.theme, {
+    accentColor: owner.accent_color,
+    cardStyle: owner.card_style,
+  });
   const cur = owner.currently || {};
   const hasCurrently = cur.playing || cur.reading || cur.watching || cur.mood;
   const fav = owner.favorites || {};
@@ -158,8 +162,18 @@ export default async function UserBlogPage({
       user={viewer}
       siteName={settings.site_name || "Our Family Space"}
       overrideTheme={owner.theme}
+      overrideAccent={owner.accent_color}
+      overrideCardStyle={owner.card_style}
       overrideFont={owner.font_style}
       overridePattern={owner.bg_pattern}
+      overrideBgImage={owner.bg_image}
+      overrideBgFit={owner.bg_image_fit}
+      overrideBgDim={owner.bg_dim}
+      overrideBgBlur={owner.bg_blur}
+      overrideAmbient={owner.ambient_effect}
+      overrideAvatarImage={owner.avatar_image}
+      overrideAvatarEmoji={owner.avatar_emoji}
+      overrideAvatarFrame={owner.avatar_frame}
     >
       {/* Personal Banner (Custom Image or Theme Gradient) */}
       <section
@@ -179,11 +193,33 @@ export default async function UserBlogPage({
         {owner.banner_image && (
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15" />
         )}
+        {owner.banner_stickers.length > 0 && (
+          <div
+            aria-hidden="true"
+            className="absolute top-3 right-4 z-10 flex items-center gap-1.5 select-none pointer-events-none"
+          >
+            {owner.banner_stickers.map((s, idx) => (
+              <span
+                key={`${s}-${idx}`}
+                className="text-xl sm:text-2xl drop-shadow-md inline-block"
+                style={{
+                  transform: `rotate(${idx % 2 === 0 ? -8 : 8}deg)`,
+                }}
+              >
+                {s}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 w-full">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-4xl sm:text-5xl shadow-inner shrink-0">
-              {owner.avatar_emoji}
-            </div>
+            <UserAvatar
+              emoji={owner.avatar_emoji}
+              image={owner.avatar_image}
+              frame={owner.avatar_frame}
+              size="lg"
+              alt={owner.display_name}
+            />
             <div>
               <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider bg-black/30 px-2.5 py-0.5 rounded-full backdrop-blur-sm">
                 <span>
@@ -199,8 +235,14 @@ export default async function UserBlogPage({
               <h1 className="text-3xl font-extrabold mt-1">
                 {owner.blog_title || `${owner.display_name}'s Blog`}
               </h1>
+              {owner.motto && (
+                <div className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold shadow-sm">
+                  <span>💬</span>
+                  <span>&ldquo;{owner.motto}&rdquo;</span>
+                </div>
+              )}
               {owner.blog_bio && (
-                <p className="text-sm opacity-90 mt-1 max-w-xl">
+                <p className="text-sm opacity-90 mt-1.5 max-w-xl">
                   {owner.blog_bio}
                 </p>
               )}

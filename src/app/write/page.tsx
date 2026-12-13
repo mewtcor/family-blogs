@@ -14,7 +14,10 @@ export default async function WritePage() {
   if (user.role === "reader") redirect("/");
 
   const settings = getSettings();
-  const theme = getTheme(user.theme);
+  const theme = getTheme(user.theme, {
+    accentColor: user.accent_color,
+    cardStyle: user.card_style,
+  });
   const db = getDb();
   const existingSeries = (
     db

@@ -13,13 +13,25 @@ import {
 } from "lucide-react";
 import type { UserProfile } from "@/lib/auth";
 import { getBgPatternClass, getFontStyle, getTheme } from "@/lib/themes";
+import AmbientEffects from "./AmbientEffects";
+import UserAvatar from "./UserAvatar";
 
 interface AppShellProps {
   user: UserProfile;
   siteName: string;
   overrideTheme?: string;
+  overrideAccent?: string;
+  overrideCardStyle?: string;
   overrideFont?: string;
   overridePattern?: string;
+  overrideBgImage?: string | null;
+  overrideBgFit?: string;
+  overrideBgDim?: number;
+  overrideBgBlur?: number;
+  overrideAmbient?: string;
+  overrideAvatarImage?: string | null;
+  overrideAvatarEmoji?: string;
+  overrideAvatarFrame?: string;
   children: React.ReactNode;
 }
 
@@ -27,18 +39,47 @@ export default function AppShell({
   user,
   siteName,
   overrideTheme,
+  overrideAccent,
+  overrideCardStyle,
   overrideFont,
   overridePattern,
+  overrideBgImage,
+  overrideBgFit,
+  overrideBgDim,
+  overrideBgBlur,
+  overrideAmbient,
+  overrideAvatarImage,
+  overrideAvatarEmoji,
+  overrideAvatarFrame,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const theme = getTheme(overrideTheme || user.theme);
-  const font = getFontStyle(overrideFont || user.font_style);
+
+  const theme = getTheme(overrideTheme ?? user.theme, {
+    accentColor: overrideAccent ?? user.accent_color,
+    cardStyle: overrideCardStyle ?? user.card_style,
+  });
+  const font = getFontStyle(overrideFont ?? user.font_style);
   const patternClass = getBgPatternClass(
-    overridePattern || user.bg_pattern,
+    overridePattern ?? user.bg_pattern,
     theme.isDark
   );
+
+  const bgImage =
+    overrideBgImage !== undefined ? overrideBgImage : user.bg_image;
+  const bgFit = overrideBgFit ?? user.bg_image_fit ?? "cover";
+  const bgDim =
+    overrideBgDim !== undefined ? overrideBgDim : (user.bg_dim ?? 35);
+  const bgBlur =
+    overrideBgBlur !== undefined ? overrideBgBlur : (user.bg_blur ?? 0);
+  const ambientEffect = overrideAmbient ?? user.ambient_effect ?? "none";
+
+  const navAvatarImage =
+    overrideAvatarImage !== undefined ? overrideAvatarImage : user.avatar_image;
+  const navAvatarEmoji = overrideAvatarEmoji ?? user.avatar_emoji;
+  const navAvatarFrame = overrideAvatarFrame ?? user.avatar_frame;
+
   const isParent = user.role === "admin" || user.role === "reader";
   const homeHref = isParent ? "/" : `/blog/${user.username}`;
 
@@ -57,15 +98,52 @@ export default function AppShell({
           : "text-slate-700 hover:bg-black/5 hover:text-slate-950"
     }`;
 
+  const bgLayerPositionClass =
+    bgFit === "fixed" ? "fixed inset-0" : "absolute inset-0";
+
+  const bgImageStyle: React.CSSProperties = bgImage
+    ? {
+        backgroundImage: `url(${bgImage})`,
+        backgroundRepeat: bgFit === "tile" ? "repeat" : "no-repeat",
+        backgroundSize: bgFit === "tile" ? "260px auto" : "cover",
+        backgroundPosition: "center",
+        filter: bgBlur > 0 ? `blur(${bgBlur}px)` : undefined,
+        transform: bgBlur > 0 ? "scale(1.04)" : undefined,
+      }
+    : {};
+
   return (
     <div
-      className={`min-h-screen ${theme.pageBg} ${patternClass} ${font.className} ${theme.textPrimary} transition-colors duration-200`}
+      className={`relative min-h-screen overflow-x-clip ${theme.pageBg} ${
+        bgImage ? "" : patternClass
+      } ${font.className} ${theme.textPrimary} transition-colors duration-200`}
     >
+      {/* Custom Page Wallpaper Layer */}
+      {bgImage && (
+        <div
+          aria-hidden="true"
+          className={`${bgLayerPositionClass} z-0 overflow-hidden pointer-events-none print:hidden`}
+        >
+          <div className="absolute inset-0" style={bgImageStyle} />
+          <div
+            className="absolute inset-0 transition-opacity duration-200"
+            style={{
+              backgroundColor: theme.isDark
+                ? `rgba(9, 11, 22, ${bgDim / 100})`
+                : `rgba(255, 255, 255, ${bgDim / 100})`,
+            }}
+          />
+        </div>
+      )}
+
+      {/* Optional Ambient Floating Effects */}
+      <AmbientEffects effect={ambientEffect} isDark={theme.isDark} />
+
       <header
         className={`sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-200 ${
           theme.isDark
-            ? "bg-slate-950/85 border-white/10 text-slate-100"
-            : "bg-white/90 border-black/10 text-slate-900"
+            ? "bg-slate-950/80 border-white/10 text-slate-100"
+            : "bg-white/85 border-black/10 text-slate-900"
         }`}
       >
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
@@ -73,7 +151,17 @@ export default function AppShell({
             href={homeHref}
             className="flex items-center gap-2.5 font-extrabold text-lg tracking-tight"
           >
-            <span className="text-2xl">{isParent ? "✨" : user.avatar_emoji}</span>
+            {isParent ? (
+              <span className="text-2xl">✨</span>
+            ) : (
+              <UserAvatar
+                emoji={navAvatarEmoji}
+                image={navAvatarImage}
+                frame={navAvatarFrame}
+                size="sm"
+                alt={user.display_name}
+              />
+            )}
             <span>
               {isParent
                 ? siteName
@@ -132,7 +220,16 @@ export default function AppShell({
             <span
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${theme.badgeBg}`}
             >
-              <span>{user.avatar_emoji}</span>
+              {navAvatarImage ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={navAvatarImage}
+                  alt={user.display_name}
+                  className="w-4 h-4 rounded-full object-cover"
+                />
+              ) : (
+                <span>{navAvatarEmoji}</span>
+              )}
               <span>{user.display_name}</span>
             </span>
             <button
@@ -151,7 +248,9 @@ export default function AppShell({
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-7">{children}</main>
+      <main className="relative z-10 max-w-6xl mx-auto px-4 py-7">
+        {children}
+      </main>
     </div>
   );
 }

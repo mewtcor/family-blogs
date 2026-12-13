@@ -57,6 +57,112 @@
   background-size: 54px 54px, 34px 34px;
   background-position: 0 0, 18px 22px;
 }
+.bg-pattern-halftone-light {
+  background-image:
+    radial-gradient(rgba(244, 63, 94, 0.14) 2px, transparent 2px),
+    radial-gradient(rgba(99, 102, 241, 0.1) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+.bg-pattern-halftone-dark {
+  background-image:
+    radial-gradient(rgba(251, 113, 133, 0.18) 2px, transparent 2px),
+    radial-gradient(rgba(56, 189, 248, 0.14) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+  background-position: 0 0, 8px 8px;
+}
+
+/* Avatar Frames */
+.avatar-frame-rainbow {
+  padding: 3px;
+  background: conic-gradient(
+    from 0deg,
+    #f43f5e,
+    #f59e0b,
+    #10b981,
+    #06b6d4,
+    #6366f1,
+    #ec4899,
+    #f43f5e
+  );
+  box-shadow: 0 0 16px rgba(236, 72, 153, 0.4);
+}
+.avatar-frame-neon {
+  padding: 2.5px;
+  background: linear-gradient(135deg, #22d3ee, #a855f7, #ec4899);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.65);
+}
+.avatar-frame-gold {
+  padding: 3px;
+  background: linear-gradient(135deg, #fde047, #f59e0b, #fef08a);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.55);
+}
+.avatar-frame-pixel {
+  padding: 3px;
+  background: #a3e635;
+  box-shadow: 3px 3px 0 #18181b, -2px -2px 0 #f97316;
+}
+.avatar-frame-sakura {
+  padding: 3px;
+  background: linear-gradient(135deg, #fda4af, #fbcfe8, #f472b6);
+  box-shadow: 0 0 16px rgba(244, 114, 182, 0.55);
+}
+
+/* Ambient Floating Effects */
+@keyframes ambient-fall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: var(--ambient-opacity, 0.75);
+  }
+  88% {
+    opacity: var(--ambient-opacity, 0.75);
+  }
+  100% {
+    transform: translate3d(var(--ambient-drift, 35px), 108vh, 0) rotate(var(--ambient-spin, 320deg));
+    opacity: 0;
+  }
+}
+
+@keyframes ambient-float-up {
+  0% {
+    transform: translate3d(0, 105vh, 0) scale(0.75);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--ambient-opacity, 0.8);
+  }
+  85% {
+    opacity: var(--ambient-opacity, 0.8);
+  }
+  100% {
+    transform: translate3d(var(--ambient-drift, -25px), -10vh, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.ambient-particle-fall {
+  animation-name: ambient-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.ambient-particle-rise {
+  animation-name: ambient-float-up;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-particle-fall,
+  .ambient-particle-rise {
+    display: none !important;
+  }
+}
 
 .blog-prose h1 {
   font-size: 1.85rem;

@@ -26,7 +26,10 @@ export default async function EditPostPage({
   }
 
   const settings = getSettings();
-  const theme = getTheme(user.theme);
+  const theme = getTheme(user.theme, {
+    accentColor: user.accent_color,
+    cardStyle: user.card_style,
+  });
 
   const tags: string[] = (() => {
     try {

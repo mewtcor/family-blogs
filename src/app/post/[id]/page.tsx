@@ -36,9 +36,18 @@ export default async function PostDetailPage({
         u.display_name as author_name,
         u.pen_name as author_pen_name,
         u.avatar_emoji as author_avatar,
+        u.avatar_image as author_avatar_image,
+        u.avatar_frame as author_avatar_frame,
         u.theme as author_theme,
+        u.accent_color as author_accent,
+        u.card_style as author_card_style,
         u.font_style as author_font,
-        u.bg_pattern as author_pattern
+        u.bg_pattern as author_pattern,
+        u.bg_image as author_bg_image,
+        u.bg_image_fit as author_bg_fit,
+        u.bg_dim as author_bg_dim,
+        u.bg_blur as author_bg_blur,
+        u.ambient_effect as author_ambient
        FROM posts p
        JOIN users u ON u.id = p.author_id
        WHERE p.id = ?`
@@ -60,7 +69,10 @@ export default async function PostDetailPage({
     }
   })();
 
-  const theme = getTheme(String(post.author_theme || user.theme));
+  const theme = getTheme(String(post.author_theme || user.theme), {
+    accentColor: String(post.author_accent || user.accent_color),
+    cardStyle: String(post.author_card_style || user.card_style),
+  });
   const canEdit = user.role === "admin" || Number(post.author_id) === user.id;
 
   // Series chapters (Previous / Next Chapter)
@@ -90,8 +102,25 @@ export default async function PostDetailPage({
       user={user}
       siteName={settings.site_name || "Our Family Space"}
       overrideTheme={String(post.author_theme || user.theme)}
+      overrideAccent={String(post.author_accent || user.accent_color)}
+      overrideCardStyle={String(post.author_card_style || user.card_style)}
       overrideFont={String(post.author_font || user.font_style)}
       overridePattern={String(post.author_pattern || user.bg_pattern)}
+      overrideBgImage={
+        post.author_bg_image ? String(post.author_bg_image) : null
+      }
+      overrideBgFit={String(post.author_bg_fit || "cover")}
+      overrideBgDim={
+        post.author_bg_dim !== undefined && post.author_bg_dim !== null
+          ? Number(post.author_bg_dim)
+          : 35
+      }
+      overrideBgBlur={
+        post.author_bg_blur !== undefined && post.author_bg_blur !== null
+          ? Number(post.author_bg_blur)
+          : 0
+      }
+      overrideAmbient={String(post.author_ambient || "none")}
     >
       <div className="max-w-3xl mx-auto">
         <div className="flex items-center justify-between gap-2 mb-5">

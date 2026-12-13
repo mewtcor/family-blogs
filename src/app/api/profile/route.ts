@@ -2,7 +2,16 @@ import { NextResponse } from "next/server";
 import { getCurrentUser, hashPassword, mapUserRow } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { parseSpotifyEmbedUrl, sanitizeLaunchpadTools } from "@/lib/launchpad";
-import { BG_PATTERNS, FONT_STYLES, THEMES } from "@/lib/themes";
+import {
+  ACCENT_COLORS,
+  AMBIENT_EFFECTS,
+  AVATAR_FRAMES,
+  BG_IMAGE_FITS,
+  BG_PATTERNS,
+  CARD_STYLES,
+  FONT_STYLES,
+  THEMES,
+} from "@/lib/themes";
 
 export async function PATCH(req: Request) {
   const user = await getCurrentUser();
@@ -17,6 +26,14 @@ export async function PATCH(req: Request) {
     typeof body.theme === "string" && body.theme in THEMES
       ? body.theme
       : user.theme;
+  const accent_color =
+    typeof body.accent_color === "string" && body.accent_color in ACCENT_COLORS
+      ? body.accent_color
+      : user.accent_color;
+  const card_style =
+    typeof body.card_style === "string" && body.card_style in CARD_STYLES
+      ? body.card_style
+      : user.card_style;
   const font_style =
     typeof body.font_style === "string" && body.font_style in FONT_STYLES
       ? body.font_style
@@ -25,6 +42,28 @@ export async function PATCH(req: Request) {
     typeof body.bg_pattern === "string" && body.bg_pattern in BG_PATTERNS
       ? body.bg_pattern
       : user.bg_pattern;
+  const bg_image =
+    body.bg_image === null
+      ? null
+      : typeof body.bg_image === "string" && body.bg_image.startsWith("/api/media/")
+        ? body.bg_image
+        : user.bg_image;
+  const bg_image_fit =
+    typeof body.bg_image_fit === "string" && body.bg_image_fit in BG_IMAGE_FITS
+      ? body.bg_image_fit
+      : user.bg_image_fit;
+  const bg_dim =
+    typeof body.bg_dim === "number" && Number.isFinite(body.bg_dim)
+      ? Math.max(0, Math.min(80, Math.round(body.bg_dim)))
+      : user.bg_dim;
+  const bg_blur =
+    typeof body.bg_blur === "number" && Number.isFinite(body.bg_blur)
+      ? Math.max(0, Math.min(16, Math.round(body.bg_blur)))
+      : user.bg_blur;
+  const ambient_effect =
+    typeof body.ambient_effect === "string" && body.ambient_effect in AMBIENT_EFFECTS
+      ? body.ambient_effect
+      : user.ambient_effect;
   const banner_image =
     body.banner_image === null
       ? null
@@ -35,6 +74,26 @@ export async function PATCH(req: Request) {
     typeof body.avatar_emoji === "string" && body.avatar_emoji.trim()
       ? body.avatar_emoji.trim().slice(0, 8)
       : user.avatar_emoji;
+  const avatar_image =
+    body.avatar_image === null
+      ? null
+      : typeof body.avatar_image === "string" && body.avatar_image.startsWith("/api/media/")
+        ? body.avatar_image
+        : user.avatar_image;
+  const avatar_frame =
+    typeof body.avatar_frame === "string" && body.avatar_frame in AVATAR_FRAMES
+      ? body.avatar_frame
+      : user.avatar_frame;
+  const motto =
+    typeof body.motto === "string"
+      ? body.motto.trim().slice(0, 100)
+      : user.motto;
+  const banner_stickers = Array.isArray(body.banner_stickers)
+    ? body.banner_stickers
+        .map((s: unknown) => String(s || "").trim().slice(0, 8))
+        .filter(Boolean)
+        .slice(0, 5)
+    : user.banner_stickers;
   const blog_title =
     typeof body.blog_title === "string"
       ? body.blog_title.trim().slice(0, 80)
@@ -108,17 +167,31 @@ export async function PATCH(req: Request) {
 
   db.prepare(
     `UPDATE users
-     SET theme = ?, font_style = ?, bg_pattern = ?, banner_image = ?,
-         avatar_emoji = ?, blog_title = ?, blog_bio = ?, pen_name = ?,
+     SET theme = ?, accent_color = ?, card_style = ?, font_style = ?,
+         bg_pattern = ?, bg_image = ?, bg_image_fit = ?, bg_dim = ?, bg_blur = ?,
+         ambient_effect = ?, banner_image = ?, avatar_emoji = ?,
+         avatar_image = ?, avatar_frame = ?, motto = ?, banner_stickers_json = ?,
+         blog_title = ?, blog_bio = ?, pen_name = ?,
          currently_json = ?, favorites_json = ?, bucket_list_json = ?,
          spotify_embed_url = ?, launchpad_custom_json = ?
      WHERE id = ?`
   ).run(
     theme,
+    accent_color,
+    card_style,
     font_style,
     bg_pattern,
+    bg_image,
+    bg_image_fit,
+    bg_dim,
+    bg_blur,
+    ambient_effect,
     banner_image,
     avatar_emoji,
+    avatar_image,
+    avatar_frame,
+    motto,
+    JSON.stringify(banner_stickers),
     blog_title,
     blog_bio,
     pen_name,

@@ -200,6 +200,39 @@ function initSchema(db: SqliteDb) {
   if (!userCols.has("spotify_embed_url")) {
     db.exec("ALTER TABLE users ADD COLUMN spotify_embed_url TEXT");
   }
+  if (!userCols.has("bg_image")) {
+    db.exec("ALTER TABLE users ADD COLUMN bg_image TEXT");
+  }
+  if (!userCols.has("bg_image_fit")) {
+    db.exec("ALTER TABLE users ADD COLUMN bg_image_fit TEXT NOT NULL DEFAULT 'cover'");
+  }
+  if (!userCols.has("bg_dim")) {
+    db.exec("ALTER TABLE users ADD COLUMN bg_dim INTEGER NOT NULL DEFAULT 35");
+  }
+  if (!userCols.has("bg_blur")) {
+    db.exec("ALTER TABLE users ADD COLUMN bg_blur INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!userCols.has("accent_color")) {
+    db.exec("ALTER TABLE users ADD COLUMN accent_color TEXT NOT NULL DEFAULT 'default'");
+  }
+  if (!userCols.has("card_style")) {
+    db.exec("ALTER TABLE users ADD COLUMN card_style TEXT NOT NULL DEFAULT 'rounded'");
+  }
+  if (!userCols.has("avatar_image")) {
+    db.exec("ALTER TABLE users ADD COLUMN avatar_image TEXT");
+  }
+  if (!userCols.has("avatar_frame")) {
+    db.exec("ALTER TABLE users ADD COLUMN avatar_frame TEXT NOT NULL DEFAULT 'none'");
+  }
+  if (!userCols.has("ambient_effect")) {
+    db.exec("ALTER TABLE users ADD COLUMN ambient_effect TEXT NOT NULL DEFAULT 'none'");
+  }
+  if (!userCols.has("motto")) {
+    db.exec("ALTER TABLE users ADD COLUMN motto TEXT NOT NULL DEFAULT ''");
+  }
+  if (!userCols.has("banner_stickers_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN banner_stickers_json TEXT NOT NULL DEFAULT '[]'");
+  }
 
   const postCols = new Set(
     (db.prepare("PRAGMA table_info(posts)").all() as { name: string }[]).map((c) => c.name)

@@ -70,7 +70,10 @@ export default async function HomePage() {
     created_at: String(r.created_at),
   }));
 
-  const theme = getTheme(user.theme);
+  const theme = getTheme(user.theme, {
+    accentColor: user.accent_color,
+    cardStyle: user.card_style,
+  });
 
   const noteRows = db
     .prepare(
@@ -124,7 +127,10 @@ export default async function HomePage() {
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {kids.map((m) => {
-            const mTheme = getTheme(m.theme);
+            const mTheme = getTheme(m.theme, {
+              accentColor: m.accent_color,
+              cardStyle: m.card_style,
+            });
             return (
               <Link
                 key={m.id}

@@ -13,11 +13,22 @@ export interface UserProfile {
   pen_name: string;
   role: "admin" | "reader" | "author";
   avatar_emoji: string;
+  avatar_image: string | null;
+  avatar_frame: string;
   banner_color: string;
   banner_image: string | null;
   theme: string;
+  accent_color: string;
+  card_style: string;
   font_style: string;
   bg_pattern: string;
+  bg_image: string | null;
+  bg_image_fit: string;
+  bg_dim: number;
+  bg_blur: number;
+  ambient_effect: string;
+  motto: string;
+  banner_stickers: string[];
   blog_title: string;
   blog_bio: string;
   currently: {
@@ -81,6 +92,18 @@ export function mapUserRow(row: Record<string, unknown>): UserProfile {
   } catch {
     launchpad_custom = [];
   }
+  let banner_stickers: string[] = [];
+  try {
+    const parsed = JSON.parse(String(row.banner_stickers_json || "[]"));
+    if (Array.isArray(parsed)) {
+      banner_stickers = parsed
+        .map((s) => String(s).trim().slice(0, 8))
+        .filter(Boolean)
+        .slice(0, 5);
+    }
+  } catch {
+    banner_stickers = [];
+  }
   return {
     id: Number(row.id),
     username: String(row.username),
@@ -88,13 +111,30 @@ export function mapUserRow(row: Record<string, unknown>): UserProfile {
     pen_name: String(row.pen_name),
     role: row.role as UserProfile["role"],
     avatar_emoji: String(row.avatar_emoji || "✨"),
+    avatar_image: row.avatar_image ? String(row.avatar_image) : null,
+    avatar_frame: String(row.avatar_frame || "none"),
     banner_color: String(
       row.banner_color || "from-indigo-500 via-purple-500 to-pink-500"
     ),
     banner_image: row.banner_image ? String(row.banner_image) : null,
     theme: String(row.theme || "cozy"),
+    accent_color: String(row.accent_color || "default"),
+    card_style: String(row.card_style || "rounded"),
     font_style: String(row.font_style || "modern"),
     bg_pattern: String(row.bg_pattern || "clean"),
+    bg_image: row.bg_image ? String(row.bg_image) : null,
+    bg_image_fit: String(row.bg_image_fit || "cover"),
+    bg_dim:
+      row.bg_dim === undefined || row.bg_dim === null
+        ? 35
+        : Math.max(0, Math.min(80, Number(row.bg_dim) || 0)),
+    bg_blur:
+      row.bg_blur === undefined || row.bg_blur === null
+        ? 0
+        : Math.max(0, Math.min(16, Number(row.bg_blur) || 0)),
+    ambient_effect: String(row.ambient_effect || "none"),
+    motto: String(row.motto || ""),
+    banner_stickers,
     blog_title: String(row.blog_title || ""),
     blog_bio: String(row.blog_bio || ""),
     currently,
