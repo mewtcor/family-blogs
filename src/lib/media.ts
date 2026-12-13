@@ -2,8 +2,53 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
-import sharp from "sharp";
 import { getUploadsDir, getRedactedDir } from "./db";
+
+type SharpFactory = typeof import("sharp");
+let sharpLoader: Promise<SharpFactory | null> | null = null;
+
+async function getSharp(): Promise<SharpFactory | null> {
+  if (!sharpLoader) {
+    sharpLoader = import("sharp")
+      .then((mod) => mod.default)
+      .catch(() => null);
+  }
+  return sharpLoader;
+}
+
+async function convertImageWithFfmpeg(
+  buffer: Buffer,
+  outPath: string,
+  quality: number
+): Promise<boolean> {
+  const tmpIn = `${outPath}.tmp_in`;
+  fs.writeFileSync(tmpIn, buffer);
+  try {
+    const ok = await runFfmpeg([
+      "-y",
+      "-i",
+      tmpIn,
+      "-map_metadata",
+      "-1",
+      "-vf",
+      "scale='min(1920,iw)':'min(1920,ih)':force_original_aspect_ratio=decrease",
+      "-frames:v",
+      "1",
+      "-c:v",
+      "libwebp",
+      "-quality",
+      String(quality),
+      outPath,
+    ]);
+    return ok && fs.existsSync(outPath) && fs.statSync(outPath).size > 0;
+  } finally {
+    try {
+      fs.unlinkSync(tmpIn);
+    } catch {
+      // ignore cleanup error
+    }
+  }
+}
 
 export interface SavedMedia {
   filename: string;
@@ -48,21 +93,36 @@ export async function processImageUpload(
   const id = crypto.randomBytes(12).toString("hex");
   const filename = `${id}.webp`;
   const outPath = path.join(uploadsDir, filename);
+  const quality = isDoodle ? 92 : 82;
 
-  // sharp strips EXIF/GPS metadata by default when withMetadata() is NOT called
-  const outputBuffer = await sharp(buffer)
-    .rotate() // honors EXIF orientation before stripping metadata
-    .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: isDoodle ? 92 : 82 })
-    .toBuffer();
+  const sharp = await getSharp();
+  if (sharp) {
+    // sharp strips EXIF/GPS metadata by default when withMetadata() is NOT called
+    const outputBuffer = await sharp(buffer)
+      .rotate() // honors EXIF orientation before stripping metadata
+      .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
+      .webp({ quality })
+      .toBuffer();
 
-  fs.writeFileSync(outPath, outputBuffer);
+    fs.writeFileSync(outPath, outputBuffer);
+    return {
+      filename,
+      mimeType: "image/webp",
+      kind: isDoodle ? "doodle" : "image",
+      sizeBytes: outputBuffer.length,
+    };
+  }
+
+  const converted = await convertImageWithFfmpeg(buffer, outPath, quality);
+  if (!converted) {
+    throw new Error("Image processing failed: neither sharp nor ffmpeg could encode WebP");
+  }
 
   return {
     filename,
     mimeType: "image/webp",
     kind: isDoodle ? "doodle" : "image",
-    sizeBytes: outputBuffer.length,
+    sizeBytes: fs.statSync(outPath).size,
   };
 }
 
@@ -75,14 +135,24 @@ export async function processRedactedImage(buffer: Buffer): Promise<{
   const filename = `redacted_${id}.webp`;
   const outPath = path.join(redactedDir, filename);
 
-  // Strip any metadata and encode cleanly as WebP
-  const outputBuffer = await sharp(buffer)
-    .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 85 })
-    .toBuffer();
+  const sharp = await getSharp();
+  if (sharp) {
+    // Strip any metadata and encode cleanly as WebP
+    const outputBuffer = await sharp(buffer)
+      .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
+      .webp({ quality: 85 })
+      .toBuffer();
 
-  fs.writeFileSync(outPath, outputBuffer);
-  return { filename, sizeBytes: outputBuffer.length };
+    fs.writeFileSync(outPath, outputBuffer);
+    return { filename, sizeBytes: outputBuffer.length };
+  }
+
+  const converted = await convertImageWithFfmpeg(buffer, outPath, 85);
+  if (!converted) {
+    throw new Error("Redacted image processing failed: neither sharp nor ffmpeg could encode WebP");
+  }
+
+  return { filename, sizeBytes: fs.statSync(outPath).size };
 }
 
 function runFfmpeg(args: string[]): Promise<boolean> {
