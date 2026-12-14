@@ -233,6 +233,30 @@ function initSchema(db: SqliteDb) {
   if (!userCols.has("banner_stickers_json")) {
     db.exec("ALTER TABLE users ADD COLUMN banner_stickers_json TEXT NOT NULL DEFAULT '[]'");
   }
+  if (!userCols.has("title_style")) {
+    db.exec("ALTER TABLE users ADD COLUMN title_style TEXT NOT NULL DEFAULT 'clean'");
+  }
+  if (!userCols.has("featured_badges_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN featured_badges_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("vibe_presets_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN vibe_presets_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("widget_layout_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN widget_layout_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!userCols.has("widget_labels_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN widget_labels_json TEXT NOT NULL DEFAULT '{}'");
+  }
+  if (!userCols.has("countdowns_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN countdowns_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("pinboard_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN pinboard_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  if (!userCols.has("pet_json")) {
+    db.exec("ALTER TABLE users ADD COLUMN pet_json TEXT NOT NULL DEFAULT '{}'");
+  }
 
   const postCols = new Set(
     (db.prepare("PRAGMA table_info(posts)").all() as { name: string }[]).map((c) => c.name)

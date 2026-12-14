@@ -15,11 +15,19 @@ import { getDb, getSettings } from "@/lib/db";
 import { parseLaunchpadTools } from "@/lib/launchpad";
 import { mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
+import {
+  computeBadges,
+  TITLE_STYLES,
+  type SidebarWidgetId,
+} from "@/lib/space-widgets";
 import AppShell from "@/components/AppShell";
 import UserAvatar from "@/components/UserAvatar";
 import BucketListWidget from "@/components/BucketListWidget";
+import CountdownWidget from "@/components/CountdownWidget";
 import KidParentNoteWidget from "@/components/KidParentNoteWidget";
 import LaunchpadWidget from "@/components/LaunchpadWidget";
+import PinboardWidget from "@/components/PinboardWidget";
+import SpaceCompanionWidget from "@/components/SpaceCompanionWidget";
 import BlogBrowser, {
   type GalleryItem,
   type WritingStats,
@@ -156,6 +164,193 @@ export default async function UserBlogPage({
     )
     .all(owner.id);
   const parentNotes = parentNoteRows.map(mapParentNoteRow);
+  const allBadges = computeBadges(stats);
+  const unlockedBadgeMap = new Map(
+    allBadges.filter((b) => b.unlocked).map((b) => [b.id, b])
+  );
+  const featuredBadgeItems = owner.featured_badges
+    .map((id) => unlockedBadgeMap.get(id))
+    .filter((b): b is NonNullable<typeof b> => Boolean(b));
+  const titleStyleClass = TITLE_STYLES[owner.title_style]?.className || "";
+  const labels = owner.widget_labels;
+  const entriesHeading =
+    labels.entriesHeading ||
+    (isOwner ? "My Entries" : `${owner.display_name}'s Entries`);
+  const hiddenWidgets = new Set<SidebarWidgetId>(owner.widget_layout.hidden);
+  const sidebarOnLeft = owner.widget_layout.sidebarPosition === "left";
+
+  function renderSidebarWidget(widgetId: SidebarWidgetId): React.ReactNode {
+    if (hiddenWidgets.has(widgetId)) return null;
+    switch (widgetId) {
+      case "companion":
+        return (
+          <SpaceCompanionWidget
+            key="companion"
+            initialPet={owner.pet}
+            isOwner={isOwner}
+            theme={theme}
+          />
+        );
+      case "launchpad":
+        return (
+          <LaunchpadWidget
+            key="launchpad"
+            ownerUsername={owner.username}
+            ownerName={owner.display_name}
+            familyTools={visibleFamilyTools}
+            initialCustomShortcuts={owner.launchpad_custom}
+            allowCustomShortcuts={owner.allow_custom_shortcuts}
+            hasAbsToken={owner.has_abs_token}
+            spotifyEmbedUrl={owner.spotify_embed_url}
+            isOwner={isOwner}
+            theme={theme}
+          />
+        );
+      case "countdowns":
+        return (
+          <CountdownWidget
+            key="countdowns"
+            initialItems={owner.countdowns}
+            isOwner={isOwner}
+            theme={theme}
+          />
+        );
+      case "pinboard":
+        return (
+          <PinboardWidget
+            key="pinboard"
+            initialItems={owner.pinboard}
+            isOwner={isOwner}
+            theme={theme}
+          />
+        );
+      case "parent_notes":
+        return (
+          <KidParentNoteWidget
+            key="parent_notes"
+            initialNotes={parentNotes}
+            isOwner={isOwner}
+            theme={theme}
+          />
+        );
+      case "currently":
+        if (!hasCurrently) return null;
+        return (
+          <div
+            key="currently"
+            className={`rounded-2xl border p-4 space-y-2 ${theme.cardBg} ${theme.cardBorder}`}
+          >
+            <div
+              className={`text-[11px] font-bold uppercase tracking-wider ${theme.textMuted}`}
+            >
+              ✨ Currently
+            </div>
+            <div className="space-y-1.5 text-xs">
+              {cur.mood && (
+                <div className="flex items-center gap-2">
+                  <Smile className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  <span className={theme.textMuted}>{labels.currently.mood}:</span>
+                  <span className="font-bold truncate">{cur.mood}</span>
+                </div>
+              )}
+              {cur.playing && (
+                <div className="flex items-center gap-2">
+                  <Gamepad2 className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  <span className={theme.textMuted}>{labels.currently.playing}:</span>
+                  <span className="font-bold truncate">{cur.playing}</span>
+                </div>
+              )}
+              {cur.reading && (
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  <span className={theme.textMuted}>{labels.currently.reading}:</span>
+                  <span className="font-bold truncate">{cur.reading}</span>
+                </div>
+              )}
+              {cur.watching && (
+                <div className="flex items-center gap-2">
+                  <Tv className="w-3.5 h-3.5 opacity-60 shrink-0" />
+                  <span className={theme.textMuted}>{labels.currently.watching}:</span>
+                  <span className="font-bold truncate">{cur.watching}</span>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      case "favorites":
+        if (!hasFavorites) return null;
+        return (
+          <div
+            key="favorites"
+            className={`rounded-2xl border p-4 ${theme.cardBg} ${theme.cardBorder}`}
+          >
+            <div
+              className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${theme.textMuted}`}
+            >
+              ⭐ All-Time Favorites
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {fav.game && (
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
+                  title={labels.favorites.game}
+                >
+                  <span className="opacity-70 font-semibold mr-1">
+                    {labels.favorites.game}:
+                  </span>
+                  {fav.game}
+                </span>
+              )}
+              {fav.movie && (
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
+                  title={labels.favorites.movie}
+                >
+                  <span className="opacity-70 font-semibold mr-1">
+                    {labels.favorites.movie}:
+                  </span>
+                  {fav.movie}
+                </span>
+              )}
+              {fav.song && (
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
+                  title={labels.favorites.song}
+                >
+                  <span className="opacity-70 font-semibold mr-1">
+                    {labels.favorites.song}:
+                  </span>
+                  {fav.song}
+                </span>
+              )}
+              {fav.food && (
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
+                  title={labels.favorites.food}
+                >
+                  <span className="opacity-70 font-semibold mr-1">
+                    {labels.favorites.food}:
+                  </span>
+                  {fav.food}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      case "bucket_list":
+        if (!isOwner && owner.bucket_list.length === 0) return null;
+        return (
+          <BucketListWidget
+            key="bucket_list"
+            initialItems={owner.bucket_list}
+            isOwner={isOwner}
+            theme={theme}
+          />
+        );
+      default:
+        return null;
+    }
+  }
 
   return (
     <AppShell
@@ -232,9 +427,23 @@ export default async function UserBlogPage({
                   </>
                 )}
               </div>
-              <h1 className="text-3xl font-extrabold mt-1">
+              <h1 className={`text-3xl font-extrabold mt-1 ${titleStyleClass}`}>
                 {owner.blog_title || `${owner.display_name}'s Space`}
               </h1>
+              {featuredBadgeItems.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  {featuredBadgeItems.map((b) => (
+                    <span
+                      key={b.id}
+                      title={b.desc}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-black/35 border border-white/25 backdrop-blur-md text-[11px] font-extrabold shadow-sm"
+                    >
+                      <span>{b.emoji}</span>
+                      <span>{b.title}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
               {owner.motto && (
                 <div className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold shadow-sm">
                   <span>💬</span>
@@ -279,135 +488,28 @@ export default async function UserBlogPage({
         </div>
       </section>
 
-      {/* Option A: 2-Column Laptop Homepage (Blog Main + Launchpad/Hub Sidebar) */}
+      {/* Customizable 2-Column Laptop Homepage */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Main Column: Blog Entries, Calendar, Gallery, Badges */}
-        <div className="lg:col-span-8 min-w-0">
+        {/* Main Column: Entries, Calendar, Gallery, Badges */}
+        <div
+          className={`lg:col-span-8 min-w-0 ${sidebarOnLeft ? "lg:order-2" : "lg:order-1"}`}
+        >
           <BlogBrowser
             initialPosts={posts}
             gallery={gallery}
             stats={stats}
             theme={theme}
-            heading={isOwner ? "My Entries" : `${owner.display_name}'s Entries`}
+            heading={entriesHeading}
             isOwner={isOwner}
             ownerName={owner.display_name}
           />
         </div>
 
-        {/* Right Sidebar: Launchpad, Media, Notes to Mom & Dad, Profile Widgets */}
-        <aside className="lg:col-span-4 space-y-4 min-w-0">
-          <LaunchpadWidget
-            ownerUsername={owner.username}
-            ownerName={owner.display_name}
-            familyTools={visibleFamilyTools}
-            initialCustomShortcuts={owner.launchpad_custom}
-            allowCustomShortcuts={owner.allow_custom_shortcuts}
-            hasAbsToken={owner.has_abs_token}
-            spotifyEmbedUrl={owner.spotify_embed_url}
-            isOwner={isOwner}
-            theme={theme}
-          />
-
-          <KidParentNoteWidget
-            initialNotes={parentNotes}
-            isOwner={isOwner}
-            theme={theme}
-          />
-
-          {/* Compact Currently... Widget */}
-          {hasCurrently && (
-            <div
-              className={`rounded-2xl border p-4 space-y-2 ${theme.cardBg} ${theme.cardBorder}`}
-            >
-              <div
-                className={`text-[11px] font-bold uppercase tracking-wider ${theme.textMuted}`}
-              >
-                ✨ Currently
-              </div>
-              <div className="space-y-1.5 text-xs">
-                {cur.mood && (
-                  <div className="flex items-center gap-2">
-                    <Smile className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                    <span className={theme.textMuted}>Mood:</span>
-                    <span className="font-bold truncate">{cur.mood}</span>
-                  </div>
-                )}
-                {cur.playing && (
-                  <div className="flex items-center gap-2">
-                    <Gamepad2 className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                    <span className={theme.textMuted}>Playing:</span>
-                    <span className="font-bold truncate">{cur.playing}</span>
-                  </div>
-                )}
-                {cur.reading && (
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                    <span className={theme.textMuted}>Reading:</span>
-                    <span className="font-bold truncate">{cur.reading}</span>
-                  </div>
-                )}
-                {cur.watching && (
-                  <div className="flex items-center gap-2">
-                    <Tv className="w-3.5 h-3.5 opacity-60 shrink-0" />
-                    <span className={theme.textMuted}>Watching:</span>
-                    <span className="font-bold truncate">{cur.watching}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Compact All-Time Favorites */}
-          {hasFavorites && (
-            <div
-              className={`rounded-2xl border p-4 ${theme.cardBg} ${theme.cardBorder}`}
-            >
-              <div
-                className={`text-[11px] font-bold uppercase tracking-wider mb-2.5 ${theme.textMuted}`}
-              >
-                ⭐ All-Time Favorites
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {fav.game && (
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
-                  >
-                    🎮 {fav.game}
-                  </span>
-                )}
-                {fav.movie && (
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
-                  >
-                    🎬 {fav.movie}
-                  </span>
-                )}
-                {fav.song && (
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
-                  >
-                    🎵 {fav.song}
-                  </span>
-                )}
-                {fav.food && (
-                  <span
-                    className={`px-2.5 py-1 rounded-full text-xs font-bold ${theme.badgeBg}`}
-                  >
-                    🍕 {fav.food}
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Bucket List */}
-          {(isOwner || owner.bucket_list.length > 0) && (
-            <BucketListWidget
-              initialItems={owner.bucket_list}
-              isOwner={isOwner}
-              theme={theme}
-            />
-          )}
+        {/* Sidebar: User-ordered & toggled widgets */}
+        <aside
+          className={`lg:col-span-4 space-y-4 min-w-0 ${sidebarOnLeft ? "lg:order-1" : "lg:order-2"}`}
+        >
+          {owner.widget_layout.order.map((wId) => renderSidebarWidget(wId))}
         </aside>
       </div>
     </AppShell>

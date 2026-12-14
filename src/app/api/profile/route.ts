@@ -3,6 +3,16 @@ import { getCurrentUser, hashPassword, mapUserRow } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { parseSpotifyEmbedUrl, sanitizeLaunchpadTools } from "@/lib/launchpad";
 import {
+  ALL_BADGE_IDS,
+  sanitizeCountdowns,
+  sanitizePetState,
+  sanitizePinboard,
+  sanitizeVibePresets,
+  sanitizeWidgetLabels,
+  sanitizeWidgetLayout,
+  TITLE_STYLES,
+} from "@/lib/space-widgets";
+import {
   ACCENT_COLORS,
   AMBIENT_EFFECTS,
   AVATAR_FRAMES,
@@ -94,6 +104,41 @@ export async function PATCH(req: Request) {
         .filter(Boolean)
         .slice(0, 5)
     : user.banner_stickers;
+  const title_style =
+    typeof body.title_style === "string" && body.title_style in TITLE_STYLES
+      ? body.title_style
+      : user.title_style;
+  const allowedBadges = new Set<string>(ALL_BADGE_IDS);
+  const featured_badges = Array.isArray(body.featured_badges)
+    ? Array.from(
+        new Set(
+          body.featured_badges
+            .map((x: unknown) => String(x))
+            .filter((x: string) => allowedBadges.has(x))
+        )
+      ).slice(0, 3)
+    : user.featured_badges;
+  const vibe_presets = Array.isArray(body.vibe_presets)
+    ? sanitizeVibePresets(body.vibe_presets)
+    : user.vibe_presets;
+  const widget_layout =
+    body.widget_layout && typeof body.widget_layout === "object"
+      ? sanitizeWidgetLayout(body.widget_layout)
+      : user.widget_layout;
+  const widget_labels =
+    body.widget_labels && typeof body.widget_labels === "object"
+      ? sanitizeWidgetLabels(body.widget_labels)
+      : user.widget_labels;
+  const countdowns = Array.isArray(body.countdowns)
+    ? sanitizeCountdowns(body.countdowns)
+    : user.countdowns;
+  const pinboard = Array.isArray(body.pinboard)
+    ? sanitizePinboard(body.pinboard)
+    : user.pinboard;
+  const pet =
+    body.pet && typeof body.pet === "object"
+      ? sanitizePetState(body.pet)
+      : user.pet;
   const blog_title =
     typeof body.blog_title === "string"
       ? body.blog_title.trim().slice(0, 80)
@@ -171,6 +216,9 @@ export async function PATCH(req: Request) {
          bg_pattern = ?, bg_image = ?, bg_image_fit = ?, bg_dim = ?, bg_blur = ?,
          ambient_effect = ?, banner_image = ?, avatar_emoji = ?,
          avatar_image = ?, avatar_frame = ?, motto = ?, banner_stickers_json = ?,
+         title_style = ?, featured_badges_json = ?, vibe_presets_json = ?,
+         widget_layout_json = ?, widget_labels_json = ?, countdowns_json = ?,
+         pinboard_json = ?, pet_json = ?,
          blog_title = ?, blog_bio = ?, pen_name = ?,
          currently_json = ?, favorites_json = ?, bucket_list_json = ?,
          spotify_embed_url = ?, launchpad_custom_json = ?
@@ -192,6 +240,14 @@ export async function PATCH(req: Request) {
     avatar_frame,
     motto,
     JSON.stringify(banner_stickers),
+    title_style,
+    JSON.stringify(featured_badges),
+    JSON.stringify(vibe_presets),
+    JSON.stringify(widget_layout),
+    JSON.stringify(widget_labels),
+    JSON.stringify(countdowns),
+    JSON.stringify(pinboard),
+    JSON.stringify(pet),
     blog_title,
     blog_bio,
     pen_name,

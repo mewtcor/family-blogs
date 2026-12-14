@@ -3,6 +3,23 @@ import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { getDb } from "./db";
 import { sanitizeLaunchpadTools, type LaunchpadTool } from "./launchpad";
+import {
+  ALL_BADGE_IDS,
+  sanitizeCountdowns,
+  sanitizePetState,
+  sanitizePinboard,
+  sanitizeVibePresets,
+  sanitizeWidgetLabels,
+  sanitizeWidgetLayout,
+  TITLE_STYLES,
+  type CountdownItem,
+  type PetState,
+  type PinboardItem,
+  type TitleStyleId,
+  type VibePreset,
+  type WidgetLabelsConfig,
+  type WidgetLayoutConfig,
+} from "./space-widgets";
 
 export const SESSION_COOKIE = "fb_session";
 
@@ -29,6 +46,14 @@ export interface UserProfile {
   ambient_effect: string;
   motto: string;
   banner_stickers: string[];
+  title_style: TitleStyleId;
+  featured_badges: string[];
+  vibe_presets: VibePreset[];
+  widget_layout: WidgetLayoutConfig;
+  widget_labels: WidgetLabelsConfig;
+  countdowns: CountdownItem[];
+  pinboard: PinboardItem[];
+  pet: PetState;
   blog_title: string;
   blog_bio: string;
   currently: {
@@ -104,6 +129,64 @@ export function mapUserRow(row: Record<string, unknown>): UserProfile {
   } catch {
     banner_stickers = [];
   }
+  const rawTitleStyle = String(row.title_style || "clean");
+  const title_style: TitleStyleId =
+    rawTitleStyle in TITLE_STYLES ? (rawTitleStyle as TitleStyleId) : "clean";
+
+  let featured_badges: string[] = [];
+  try {
+    const parsed = JSON.parse(String(row.featured_badges_json || "[]"));
+    const allowedBadges = new Set<string>(ALL_BADGE_IDS);
+    if (Array.isArray(parsed)) {
+      featured_badges = Array.from(
+        new Set(parsed.map((x) => String(x)).filter((x) => allowedBadges.has(x)))
+      ).slice(0, 3);
+    }
+  } catch {
+    featured_badges = [];
+  }
+
+  let vibe_presets: VibePreset[] = [];
+  try {
+    vibe_presets = sanitizeVibePresets(JSON.parse(String(row.vibe_presets_json || "[]")));
+  } catch {
+    vibe_presets = [];
+  }
+
+  let widget_layout: WidgetLayoutConfig;
+  try {
+    widget_layout = sanitizeWidgetLayout(JSON.parse(String(row.widget_layout_json || "{}")));
+  } catch {
+    widget_layout = sanitizeWidgetLayout({});
+  }
+
+  let widget_labels: WidgetLabelsConfig;
+  try {
+    widget_labels = sanitizeWidgetLabels(JSON.parse(String(row.widget_labels_json || "{}")));
+  } catch {
+    widget_labels = sanitizeWidgetLabels({});
+  }
+
+  let countdowns: CountdownItem[] = [];
+  try {
+    countdowns = sanitizeCountdowns(JSON.parse(String(row.countdowns_json || "[]")));
+  } catch {
+    countdowns = [];
+  }
+
+  let pinboard: PinboardItem[] = [];
+  try {
+    pinboard = sanitizePinboard(JSON.parse(String(row.pinboard_json || "[]")));
+  } catch {
+    pinboard = [];
+  }
+
+  let pet: PetState;
+  try {
+    pet = sanitizePetState(JSON.parse(String(row.pet_json || "{}")));
+  } catch {
+    pet = sanitizePetState({});
+  }
   return {
     id: Number(row.id),
     username: String(row.username),
@@ -135,6 +218,14 @@ export function mapUserRow(row: Record<string, unknown>): UserProfile {
     ambient_effect: String(row.ambient_effect || "none"),
     motto: String(row.motto || ""),
     banner_stickers,
+    title_style,
+    featured_badges,
+    vibe_presets,
+    widget_layout,
+    widget_labels,
+    countdowns,
+    pinboard,
+    pet,
     blog_title: String(row.blog_title || ""),
     blog_bio: String(row.blog_bio || ""),
     currently,

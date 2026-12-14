@@ -18,7 +18,10 @@ import {
   ChevronRight,
 } from "lucide-react";
 import type { ThemeConfig } from "@/lib/themes";
+import { computeBadges, type WritingStats } from "@/lib/space-widgets";
 import PostCard, { type PostSummary } from "./PostCard";
+
+export type { WritingStats };
 
 export interface GalleryItem {
   id: number;
@@ -26,16 +29,6 @@ export interface GalleryItem {
   posterUrl: string | null;
   kind: "image" | "video" | "doodle";
   created_at: string;
-}
-
-export interface WritingStats {
-  totalWords: number;
-  entryCount: number;
-  reviewCount: number;
-  top5Count: number;
-  doodleCount: number;
-  photoCount: number;
-  videoCount: number;
 }
 
 function moodEmojiOnly(mood?: string | null): string {
@@ -215,75 +208,7 @@ export default function BlogBrowser({
     return gallery.filter((g) => g.kind === mediaFilter);
   }, [gallery, mediaFilter]);
 
-  const badges = useMemo(() => {
-    const mediaTotal = stats.photoCount + stats.videoCount + stats.doodleCount;
-    return [
-      {
-        id: "first",
-        emoji: "🌱",
-        title: "First Entry",
-        desc: "Published your very first post",
-        current: stats.entryCount,
-        goal: 1,
-      },
-      {
-        id: "storyteller",
-        emoji: "📚",
-        title: "Storyteller",
-        desc: "Write 5 entries",
-        current: stats.entryCount,
-        goal: 5,
-      },
-      {
-        id: "words500",
-        emoji: "✍️",
-        title: "500 Words Club",
-        desc: "Write 500 total words across your space",
-        current: stats.totalWords,
-        goal: 500,
-      },
-      {
-        id: "words2000",
-        emoji: "🏆",
-        title: "Author Mode",
-        desc: "Reach 2,000 total words written",
-        current: stats.totalWords,
-        goal: 2000,
-      },
-      {
-        id: "doodle",
-        emoji: "🎨",
-        title: "Doodle Artist",
-        desc: "Create 2 drawings on the Doodle Studio",
-        current: stats.doodleCount,
-        goal: 2,
-      },
-      {
-        id: "critic",
-        emoji: "⭐",
-        title: "Star Critic",
-        desc: "Write 3 Review Cards",
-        current: stats.reviewCount,
-        goal: 3,
-      },
-      {
-        id: "top5",
-        emoji: "🏅",
-        title: "Ranking Master",
-        desc: "Create a Top 5 Ranking list",
-        current: stats.top5Count,
-        goal: 1,
-      },
-      {
-        id: "media",
-        emoji: "📸",
-        title: "Memory Collector",
-        desc: "Upload 5 photos, videos, or doodles",
-        current: mediaTotal,
-        goal: 5,
-      },
-    ];
-  }, [stats]);
+  const badges = useMemo(() => computeBadges(stats), [stats]);
 
   const unlockedCount = badges.filter((b) => b.current >= b.goal).length;
 

@@ -11,8 +11,29 @@ import {
   Loader2,
   Sparkles,
   Wallpaper,
+  ArrowUp,
+  ArrowDown,
+  Eye,
+  EyeOff,
+  BookmarkPlus,
 } from "lucide-react";
 import type { UserProfile } from "@/lib/auth";
+import {
+  computeBadges,
+  PET_ACCESSORIES,
+  PET_SPECIES,
+  TITLE_STYLES,
+  WIDGET_META,
+  type PetAccessoryId,
+  type PetSpeciesId,
+  type PetState,
+  type SidebarWidgetId,
+  type TitleStyleId,
+  type VibePreset,
+  type WidgetLabelsConfig,
+  type WidgetLayoutConfig,
+  type WritingStats,
+} from "@/lib/space-widgets";
 import {
   ACCENT_COLORS,
   AMBIENT_EFFECTS,
@@ -56,9 +77,11 @@ type DoodleTarget = "banner" | "wallpaper" | "avatar" | null;
 export default function ProfileCustomizer({
   user,
   siteName,
+  stats,
 }: {
   user: UserProfile;
   siteName: string;
+  stats: WritingStats;
 }) {
   const router = useRouter();
   const bannerInputRef = useRef<HTMLInputElement | null>(null);
@@ -110,6 +133,32 @@ export default function ProfileCustomizer({
   const [bannerStickers, setBannerStickers] = useState<string[]>(
     Array.isArray(user.banner_stickers) ? user.banner_stickers : []
   );
+  const [titleStyle, setTitleStyle] = useState<TitleStyleId>(
+    user.title_style in TITLE_STYLES ? user.title_style : "clean"
+  );
+  const [featuredBadges, setFeaturedBadges] = useState<string[]>(
+    Array.isArray(user.featured_badges) ? user.featured_badges : []
+  );
+  const [vibePresets, setVibePresets] = useState<VibePreset[]>(
+    Array.isArray(user.vibe_presets) ? user.vibe_presets : []
+  );
+  const [presetName, setPresetName] = useState("");
+  const [presetEmoji, setPresetEmoji] = useState("✨");
+  const [widgetLayout, setWidgetLayout] = useState<WidgetLayoutConfig>(
+    user.widget_layout
+  );
+  const [widgetLabels, setWidgetLabels] = useState<WidgetLabelsConfig>(
+    user.widget_labels
+  );
+  const [pet, setPet] = useState<PetState>(user.pet);
+
+  const allBadges = computeBadges(stats);
+  const unlockedBadgeMap = new Map(
+    allBadges.filter((b) => b.unlocked).map((b) => [b.id, b])
+  );
+  const featuredBadgeItems = featuredBadges
+    .map((id) => unlockedBadgeMap.get(id))
+    .filter((b): b is NonNullable<typeof b> => Boolean(b));
 
   const [uploadingTarget, setUploadingTarget] = useState<DoodleTarget>(null);
   const [doodleTarget, setDoodleTarget] = useState<DoodleTarget>(null);
@@ -173,6 +222,79 @@ export default function ProfileCustomizer({
     });
   }
 
+  function toggleFeaturedBadge(id: string) {
+    setSavedMsg(false);
+    setFeaturedBadges((prev) => {
+      if (prev.includes(id)) return prev.filter((b) => b !== id);
+      if (prev.length >= 3) return prev;
+      return [...prev, id];
+    });
+  }
+
+  function handleSaveVibePreset() {
+    const name = presetName.trim().slice(0, 32);
+    if (!name || vibePresets.length >= 6) return;
+    const next: VibePreset = {
+      id: `vibe_${Date.now()}`,
+      name,
+      emoji: presetEmoji.trim().slice(0, 8) || "✨",
+      theme: themeId,
+      accent_color: accentColor,
+      card_style: cardStyle,
+      font_style: fontStyle,
+      bg_pattern: bgPattern,
+      bg_image: bgImage,
+      bg_image_fit: bgImageFit,
+      bg_dim: bgDim,
+      bg_blur: bgBlur,
+      ambient_effect: ambientEffect,
+      title_style: titleStyle,
+    };
+    setVibePresets((prev) => [...prev, next].slice(0, 6));
+    setPresetName("");
+    setSavedMsg(false);
+  }
+
+  function applyVibePreset(p: VibePreset) {
+    if (p.theme in THEMES) setThemeId(p.theme as ThemeId);
+    if (p.accent_color in ACCENT_COLORS)
+      setAccentColor(p.accent_color as AccentColorId);
+    if (p.card_style in CARD_STYLES) setCardStyle(p.card_style as CardStyleId);
+    if (p.font_style in FONT_STYLES) setFontStyle(p.font_style as FontStyleId);
+    if (p.bg_pattern in BG_PATTERNS) setBgPattern(p.bg_pattern as BgPatternId);
+    setBgImage(p.bg_image);
+    if (p.bg_image_fit in BG_IMAGE_FITS)
+      setBgImageFit(p.bg_image_fit as BgImageFitId);
+    setBgDim(p.bg_dim);
+    setBgBlur(p.bg_blur);
+    if (p.ambient_effect in AMBIENT_EFFECTS)
+      setAmbientEffect(p.ambient_effect as AmbientEffectId);
+    if (p.title_style in TITLE_STYLES) setTitleStyle(p.title_style);
+    setSavedMsg(false);
+  }
+
+  function moveWidget(id: SidebarWidgetId, dir: -1 | 1) {
+    setSavedMsg(false);
+    setWidgetLayout((prev) => {
+      const idx = prev.order.indexOf(id);
+      const nextIdx = idx + dir;
+      if (idx < 0 || nextIdx < 0 || nextIdx >= prev.order.length) return prev;
+      const order = [...prev.order];
+      [order[idx], order[nextIdx]] = [order[nextIdx], order[idx]];
+      return { ...prev, order };
+    });
+  }
+
+  function toggleWidgetHidden(id: SidebarWidgetId) {
+    setSavedMsg(false);
+    setWidgetLayout((prev) => {
+      const hidden = prev.hidden.includes(id)
+        ? prev.hidden.filter((h) => h !== id)
+        : [...prev.hidden, id];
+      return { ...prev, hidden };
+    });
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -199,6 +321,12 @@ export default function ProfileCustomizer({
           avatar_frame: avatarFrame,
           motto,
           banner_stickers: bannerStickers,
+          title_style: titleStyle,
+          featured_badges: featuredBadges,
+          vibe_presets: vibePresets,
+          widget_layout: widgetLayout,
+          widget_labels: widgetLabels,
+          pet,
           blog_title: blogTitle,
           blog_bio: blogBio,
           pen_name: penName,
@@ -310,9 +438,26 @@ export default function ProfileCustomizer({
                 <div className="text-xs font-bold uppercase tracking-wider bg-black/30 inline-block px-2.5 py-0.5 rounded-full">
                   Live Header Preview · {theme.emoji} {theme.name}
                 </div>
-                <h2 className="text-2xl font-extrabold mt-1">
+                <h2
+                  className={`text-2xl font-extrabold mt-1 ${
+                    TITLE_STYLES[titleStyle]?.className || ""
+                  }`}
+                >
                   {blogTitle || `${user.display_name}'s Space`}
                 </h2>
+                {featuredBadgeItems.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1 mt-1.5">
+                    {featuredBadgeItems.map((b) => (
+                      <span
+                        key={b.id}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/35 border border-white/25 text-[11px] font-bold"
+                      >
+                        <span>{b.emoji}</span>
+                        <span>{b.title}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
                 {motto && (
                   <div className="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-bold">
                     <span>💬</span>
@@ -378,6 +523,96 @@ export default function ProfileCustomizer({
       </div>
 
       <form onSubmit={handleSave} className="max-w-3xl mx-auto space-y-6">
+        {/* Saved Vibe Presets */}
+        <section
+          className={`rounded-2xl border p-5 space-y-3 ${theme.cardBg} ${theme.cardBorder}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-extrabold text-base flex items-center gap-1.5">
+                <BookmarkPlus className="w-4 h-4 text-indigo-400" />
+                Saved Vibe Presets ({vibePresets.length}/6)
+              </h2>
+              <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
+                Save your favorite theme + wallpaper + accent + title effect combos and switch in one click!
+              </p>
+            </div>
+          </div>
+
+          {vibePresets.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {vibePresets.map((p) => (
+                <div
+                  key={p.id}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold ${
+                    theme.isDark
+                      ? "bg-slate-900/70 border-slate-700"
+                      : "bg-slate-50 border-slate-200"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => applyVibePreset(p)}
+                    className="inline-flex items-center gap-1.5 hover:underline"
+                    title="Load this vibe into live preview"
+                  >
+                    <span>{p.emoji}</span>
+                    <span>{p.name}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setVibePresets((prev) => prev.filter((x) => x.id !== p.id));
+                      setSavedMsg(false);
+                    }}
+                    className="text-rose-500 hover:text-rose-400 ml-1"
+                    title="Delete preset"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {vibePresets.length < 6 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <input
+                type="text"
+                value={presetEmoji}
+                onChange={(e) => setPresetEmoji(e.target.value)}
+                maxLength={4}
+                aria-label="Preset emoji"
+                className={`w-12 text-center rounded-xl border px-2 py-2 text-sm ${
+                  theme.isDark
+                    ? "bg-slate-900/80 border-slate-700 text-white"
+                    : "bg-white border-slate-300 text-slate-900"
+                }`}
+              />
+              <input
+                type="text"
+                value={presetName}
+                onChange={(e) => setPresetName(e.target.value)}
+                maxLength={32}
+                placeholder='Name current look (e.g. "Rainy Day", "Gaming Mode")...'
+                className={`flex-1 min-w-[200px] rounded-xl border px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-400 ${
+                  theme.isDark
+                    ? "bg-slate-900/80 border-slate-700 text-white placeholder-slate-400"
+                    : "bg-white border-slate-300 text-slate-900"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={handleSaveVibePreset}
+                disabled={!presetName.trim()}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold disabled:opacity-40 ${theme.accentBg}`}
+              >
+                Save Current Vibe
+              </button>
+            </div>
+          )}
+        </section>
+
         {/* 1. Theme, Accent Color & Card Style */}
         <section
           className={`rounded-2xl border p-5 space-y-5 ${theme.cardBg} ${theme.cardBorder}`}
@@ -1003,6 +1238,106 @@ export default function ProfileCustomizer({
           </div>
 
           <div>
+            <label className="block text-xs font-bold uppercase opacity-70 mb-2">
+              Space Title Effect ✨
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {(Object.keys(TITLE_STYLES) as TitleStyleId[]).map((tsId) => {
+                const ts = TITLE_STYLES[tsId];
+                const active = titleStyle === tsId;
+                return (
+                  <button
+                    key={tsId}
+                    type="button"
+                    onClick={() => {
+                      setTitleStyle(tsId);
+                      setSavedMsg(false);
+                    }}
+                    className={`rounded-xl border px-3 py-2 text-xs font-bold text-center transition ${
+                      active
+                        ? "border-indigo-500 ring-2 ring-indigo-500/40 bg-indigo-500/15"
+                        : "border-current/15 hover:border-indigo-400/50"
+                    }`}
+                  >
+                    <div className="text-base">{ts.emoji}</div>
+                    <div className="mt-0.5 truncate">{ts.name}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase opacity-70 mb-1">
+              Custom Entries Section Name (Optional)
+            </label>
+            <input
+              type="text"
+              maxLength={40}
+              value={widgetLabels.entriesHeading}
+              onChange={(e) => {
+                setWidgetLabels((prev) => ({
+                  ...prev,
+                  entriesHeading: e.target.value,
+                }));
+                setSavedMsg(false);
+              }}
+              className={inputClass}
+              placeholder='Default: "My Entries" — try "Quest Log", "Sketchbook", "Brain Dump"...'
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <label className="text-xs font-bold uppercase opacity-70">
+                Featured Banner Badges ({featuredBadges.length}/3)
+              </label>
+              {featuredBadges.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFeaturedBadges([]);
+                    setSavedMsg(false);
+                  }}
+                  className="text-xs font-bold text-rose-500 hover:underline"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {allBadges.map((b) => {
+                const active = featuredBadges.includes(b.id);
+                const disabled = !b.unlocked || (!active && featuredBadges.length >= 3);
+                return (
+                  <button
+                    key={b.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => toggleFeaturedBadge(b.id)}
+                    title={b.unlocked ? b.desc : `Locked (${b.current}/${b.goal}): ${b.desc}`}
+                    className={`rounded-xl border p-2 text-left text-xs transition ${
+                      active
+                        ? "border-indigo-500 ring-2 ring-indigo-500/40 bg-indigo-500/15"
+                        : b.unlocked
+                          ? "border-current/15 hover:border-indigo-400/50"
+                          : "border-current/10 opacity-45 cursor-not-allowed"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold">
+                      <span>{b.emoji}</span>
+                      <span className="truncate">{b.title}</span>
+                    </div>
+                    <div className={`text-[10px] mt-0.5 ${theme.textMuted}`}>
+                      {b.unlocked ? "Unlocked ✓" : `${b.current}/${b.goal}`}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
             <label className="block text-xs font-bold uppercase opacity-70 mb-1">
               Short Bio
             </label>
@@ -1020,14 +1355,30 @@ export default function ProfileCustomizer({
         <section
           className={`rounded-2xl border p-5 space-y-4 ${theme.cardBg} ${theme.cardBorder}`}
         >
-          <h2 className="font-extrabold text-lg">
-            5. &ldquo;Currently...&rdquo; Profile Cards
-          </h2>
+          <div>
+            <h2 className="font-extrabold text-lg">
+              5. &ldquo;Currently...&rdquo; Profile Cards
+            </h2>
+            <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
+              You can also rename any label below (e.g. change &ldquo;Playing&rdquo; to &ldquo;Drawing&rdquo; or &ldquo;Obsessed With&rdquo;).
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                Current Mood
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.currently.mood}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    currently: { ...p.currently, mood: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Mood label"
+                className={`text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full`}
+              />
               <select
                 value={mood}
                 onChange={(e) => setMood(e.target.value)}
@@ -1041,10 +1392,21 @@ export default function ProfileCustomizer({
                 ))}
               </select>
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                Currently Playing
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.currently.playing}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    currently: { ...p.currently, playing: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Playing label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={playing}
@@ -1053,10 +1415,21 @@ export default function ProfileCustomizer({
                 placeholder="Game or hobby..."
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                Currently Reading
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.currently.reading}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    currently: { ...p.currently, reading: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Reading label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={reading}
@@ -1065,10 +1438,21 @@ export default function ProfileCustomizer({
                 placeholder="Book, comic, or manga..."
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                Currently Watching
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.currently.watching}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    currently: { ...p.currently, watching: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Watching label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={watching}
@@ -1084,12 +1468,28 @@ export default function ProfileCustomizer({
         <section
           className={`rounded-2xl border p-5 space-y-4 ${theme.cardBg} ${theme.cardBorder}`}
         >
-          <h2 className="font-extrabold text-lg">6. All-Time Favorites ⭐</h2>
+          <div>
+            <h2 className="font-extrabold text-lg">6. All-Time Favorites ⭐</h2>
+            <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
+              Click any label to rename it (e.g. &ldquo;Favorite Anime&rdquo;, &ldquo;Best Character&rdquo;, &ldquo;Dream Trip&rdquo;).
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                🎮 Favorite Game
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.favorites.game}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    favorites: { ...p.favorites, game: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Favorite 1 label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={favGame}
@@ -1098,10 +1498,21 @@ export default function ProfileCustomizer({
                 placeholder="e.g. Minecraft, Zelda, Roblox..."
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                🎬 Favorite Movie / Show / Anime
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.favorites.movie}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    favorites: { ...p.favorites, movie: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Favorite 2 label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={favMovie}
@@ -1110,10 +1521,21 @@ export default function ProfileCustomizer({
                 placeholder="Your #1 movie, show, or anime..."
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                🎵 Favorite Song / Artist
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.favorites.song}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    favorites: { ...p.favorites, song: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Favorite 3 label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={favSong}
@@ -1122,10 +1544,21 @@ export default function ProfileCustomizer({
                 placeholder="Song on repeat..."
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold uppercase opacity-70 mb-1">
-                🍕 Favorite Food / Snack
-              </label>
+            <div className="space-y-1.5">
+              <input
+                type="text"
+                value={widgetLabels.favorites.food}
+                maxLength={28}
+                onChange={(e) => {
+                  setWidgetLabels((p) => ({
+                    ...p,
+                    favorites: { ...p.favorites, food: e.target.value },
+                  }));
+                  setSavedMsg(false);
+                }}
+                aria-label="Favorite 4 label"
+                className="text-xs font-bold uppercase tracking-wide bg-transparent border-b border-dashed border-current/25 focus:border-indigo-400 focus:outline-none pb-0.5 w-full"
+              />
               <input
                 type="text"
                 value={favFood}
@@ -1190,12 +1623,230 @@ export default function ProfileCustomizer({
           )}
         </section>
 
-        {/* 8. Optional Password Change */}
+        {/* 8. Space Companion (Pet) */}
+        <section
+          className={`rounded-2xl border p-5 space-y-4 ${theme.cardBg} ${theme.cardBorder}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-extrabold text-lg">8. Space Companion (Pet) 🐾</h2>
+              <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
+                Adopt a virtual buddy for your space — feed, bathe, brush, and level them up!
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input
+                type="checkbox"
+                checked={pet.enabled}
+                onChange={(e) => {
+                  setPet((p) => ({ ...p, enabled: e.target.checked }));
+                  setSavedMsg(false);
+                }}
+                className="w-4 h-4 rounded accent-indigo-500"
+              />
+              Show Pet
+            </label>
+          </div>
+
+          {pet.enabled && (
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold uppercase opacity-70 mb-1">
+                  Pet Name
+                </label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={pet.name}
+                  onChange={(e) => {
+                    setPet((p) => ({ ...p, name: e.target.value }));
+                    setSavedMsg(false);
+                  }}
+                  className={inputClass}
+                  placeholder="e.g. Mochi, Pixel, Sparky..."
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase opacity-70 mb-1.5">
+                  Species
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(Object.keys(PET_SPECIES) as PetSpeciesId[]).map((spId) => {
+                    const sp = PET_SPECIES[spId];
+                    const active = pet.species === spId;
+                    return (
+                      <button
+                        key={spId}
+                        type="button"
+                        onClick={() => {
+                          setPet((p) => ({ ...p, species: spId }));
+                          setSavedMsg(false);
+                        }}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold flex items-center gap-2 transition ${
+                          active
+                            ? "border-indigo-500 ring-2 ring-indigo-500/40 bg-indigo-500/15"
+                            : "border-current/15 hover:border-indigo-400/50"
+                        }`}
+                      >
+                        <span className="text-xl">{sp.emoji}</span>
+                        <span>{sp.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase opacity-70 mb-1.5">
+                  Accessory
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {(Object.keys(PET_ACCESSORIES) as PetAccessoryId[]).map((accId) => {
+                    const acc = PET_ACCESSORIES[accId];
+                    const active = pet.accessory === accId;
+                    return (
+                      <button
+                        key={accId}
+                        type="button"
+                        onClick={() => {
+                          setPet((p) => ({ ...p, accessory: accId }));
+                          setSavedMsg(false);
+                        }}
+                        className={`px-3 py-1.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                          active
+                            ? "border-indigo-500 ring-2 ring-indigo-500/40 bg-indigo-500/15"
+                            : "border-current/15 hover:border-indigo-400/50"
+                        }`}
+                      >
+                        <span>{acc.emoji}</span>
+                        <span>{acc.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 9. Sidebar Layout & Widgets */}
+        <section
+          className={`rounded-2xl border p-5 space-y-4 ${theme.cardBg} ${theme.cardBorder}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-extrabold text-lg">
+                9. Sidebar Layout &amp; Widgets 🧩
+              </h2>
+              <p className={`text-xs mt-0.5 ${theme.textMuted}`}>
+                Arrange your room! Put the sidebar on the left or right, reorder widgets, or hide ones you don&apos;t need.
+              </p>
+            </div>
+            <div className="inline-flex rounded-xl border border-current/15 p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setWidgetLayout((p) => ({ ...p, sidebarPosition: "left" }));
+                  setSavedMsg(false);
+                }}
+                className={`px-3 py-1 rounded-lg transition ${
+                  widgetLayout.sidebarPosition === "left" ? theme.accentBg : ""
+                }`}
+              >
+                Sidebar Left
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setWidgetLayout((p) => ({ ...p, sidebarPosition: "right" }));
+                  setSavedMsg(false);
+                }}
+                className={`px-3 py-1 rounded-lg transition ${
+                  widgetLayout.sidebarPosition === "right" ? theme.accentBg : ""
+                }`}
+              >
+                Sidebar Right
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            {widgetLayout.order.map((wId, idx) => {
+              const meta = WIDGET_META[wId];
+              const isHidden = widgetLayout.hidden.includes(wId);
+              return (
+                <div
+                  key={wId}
+                  className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 text-xs transition ${
+                    isHidden ? "opacity-55" : ""
+                  } ${
+                    theme.isDark
+                      ? "bg-slate-900/55 border-slate-700/80"
+                      : "bg-slate-50/80 border-slate-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-base">{meta.emoji}</span>
+                    <div className="min-w-0">
+                      <div className="font-bold truncate">{meta.name}</div>
+                      <div className={`text-[11px] truncate ${theme.textMuted}`}>
+                        {meta.desc}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveWidget(wId, -1)}
+                      className="p-1.5 rounded-lg border border-current/15 disabled:opacity-30 hover:bg-indigo-500/15"
+                      title="Move up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === widgetLayout.order.length - 1}
+                      onClick={() => moveWidget(wId, 1)}
+                      className="p-1.5 rounded-lg border border-current/15 disabled:opacity-30 hover:bg-indigo-500/15"
+                      title="Move down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleWidgetHidden(wId)}
+                      className={`px-2.5 py-1.5 rounded-lg border font-bold inline-flex items-center gap-1 ${
+                        isHidden
+                          ? "border-rose-400/40 text-rose-500 bg-rose-500/10"
+                          : "border-emerald-400/40 text-emerald-600 bg-emerald-500/10"
+                      }`}
+                      title={isHidden ? "Show widget" : "Hide widget"}
+                    >
+                      {isHidden ? (
+                        <>
+                          <EyeOff className="w-3.5 h-3.5" /> Hidden
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="w-3.5 h-3.5" /> Shown
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 10. Optional Password Change */}
         <section
           className={`rounded-2xl border p-5 ${theme.cardBg} ${theme.cardBorder}`}
         >
           <h2 className="font-extrabold text-lg mb-2">
-            8. Change Password (Optional)
+            10. Change Password (Optional)
           </h2>
           <input
             type="password"
