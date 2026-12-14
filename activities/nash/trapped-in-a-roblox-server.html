@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trapped in a Roblox Server! — Math Mission for Nash</title>
+  <style>
+    :root {
+      --ink: #1a1f2e;
+      --muted: #4b5563;
+      --border: #1f2937;
+      --soft-border: #9ca3af;
+      --tint: #f3f4f6;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --warn: #b91c1c;
+      --warn-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+      color: var(--ink);
+      background: #e5e7eb;
+      line-height: 1.4;
+    }
+
+    /* Screen-only print bar */
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 18px auto;
+      background: #111827;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar label {
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-print {
+      background: #14b8a6;
+      color: #042f2e;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background: #2dd4bf;
+    }
+
+    /* Printable pages */
+    .page {
+      width: 210mm;
+      min-height: 290mm;
+      margin: 0 auto 24px auto;
+      background: #ffffff;
+      padding: 14mm 15mm;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2.5px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .stage-badge {
+      background: var(--ink);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+
+    .page-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mission-banner {
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 15px;
+      background: var(--tint);
+      margin-bottom: 14px;
+    }
+
+    .mission-banner h1 {
+      margin: 0 0 4px 0;
+      font-size: 23px;
+      letter-spacing: -0.01em;
+    }
+
+    .mission-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .story-box {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 9px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 14.5px;
+      margin: 12px 0 6px 0;
+    }
+
+    p {
+      margin: 0 0 8px 0;
+      font-size: 13.5px;
+    }
+
+    /* Stage 1: Obby Maze */
+    .maze-wrapper {
+      margin: 10px auto 12px auto;
+      width: 100%;
+    }
+
+    .maze-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px 26px;
+      padding: 6px 2px;
+    }
+
+    .maze-cell {
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      background: #fff;
+    }
+
+    .maze-cell.start {
+      border-width: 3px;
+      background: var(--accent-soft);
+    }
+
+    .maze-cell.finish {
+      border-width: 3px;
+      border-style: dashed;
+      background: var(--tint);
+    }
+
+    .maze-cell.lava {
+      background: var(--warn-soft);
+      border-style: dotted;
+      border-color: var(--warn);
+    }
+
+    .cell-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-bottom: 4px;
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .maze-cell.lava .cell-tag {
+      background: var(--warn);
+    }
+
+    .cell-eq {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .cell-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Arrow badges between maze cells */
+    .arr {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 800;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1px 5px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .arr-right {
+      right: -25px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .arr-left {
+      left: -25px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .arr-down {
+      bottom: -21px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .arr-up {
+      top: -21px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* Code digit collector box */
+    .code-box {
+      margin-top: auto;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: var(--tint);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .code-box-text {
+      font-size: 13px;
+    }
+
+    .digit-slot {
+      width: 44px;
+      height: 44px;
+      border: 2.5px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--soft-border);
+      font-weight: 700;
+    }
+
+    /* Stage 2: Budget Tables */
+    table.sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+
+    table.sheet-table th,
+    table.sheet-table td {
+      border: 1.5px solid var(--border);
+      padding: 5px 8px;
+      text-align: left;
+    }
+
+    table.sheet-table th {
+      background: var(--tint);
+      font-weight: 700;
+    }
+
+    .num-col {
+      text-align: center !important;
+      width: 18%;
+    }
+
+    .write-cell {
+      height: 24px;
+      background: #fff;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .shop-card {
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      background: #fff;
+      font-size: 12px;
+    }
+
+    .shop-card strong {
+      display: block;
+      font-size: 12.5px;
+    }
+
+    .shop-price {
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 1px;
+    }
+
+    .challenge-box {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .work-line {
+      display: inline-block;
+      border-bottom: 1.5px solid var(--border);
+      min-width: 90px;
+      margin-left: 6px;
+    }
+
+    /* Stage 3: Decoder */
+    .decoder-key {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .key-tile {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 4px;
+      text-align: center;
+      background: var(--tint);
+      font-size: 13px;
+    }
+
+    .key-tile strong {
+      font-size: 15px;
+      color: var(--accent);
+    }
+
+    .clue-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px 14px;
+      margin-bottom: 14px;
+    }
+
+    .clue-card {
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .clue-num {
+      font-size: 11px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .clue-ans {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ans-box {
+      width: 38px;
+      height: 26px;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    .letter-box {
+      width: 28px;
+      height: 26px;
+      border: 1.5px solid var(--accent);
+      border-radius: 4px;
+      background: var(--accent-soft);
+    }
+
+    .password-strip {
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+
+    .pw-slots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pw-slot {
+      width: 32px;
+      height: 36px;
+      border-bottom: 2.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+      padding-bottom: 2px;
+    }
+
+    .pw-gap {
+      width: 18px;
+    }
+
+    /* Stage 4: Boss Fight */
+    .boss-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .boss-panel {
+      border: 2px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .pyramid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .pyr-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pyr-brick {
+      width: 58px;
+      height: 40px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .pyr-brick.given {
+      background: var(--tint);
+    }
+
+    .pyr-brick.top {
+      border-width: 3px;
+      background: var(--accent-soft);
+    }
+
+    /* Cross-number 3x3 */
+    .cross-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 0;
+      margin: 10px auto 12px auto;
+      width: fit-content;
+      border: 2px solid var(--border);
+    }
+
+    .cross-cell {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--border);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .cross-cell.center {
+      background: var(--accent-soft);
+    }
+
+    .cross-num {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cross-clues {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .cross-clues ul {
+      margin: 4px 0 0 0;
+      padding-left: 16px;
+    }
+
+    .cross-clues li {
+      margin-bottom: 3px;
+    }
+
+    /* Final Escape Lock */
+    .final-lock {
+      border: 3px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: var(--tint);
+      text-align: center;
+      margin-top: auto;
+    }
+
+    .final-digits {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 10px 0 6px 0;
+    }
+
+    .final-digit-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .final-digit-wrap .digit-slot {
+      width: 54px;
+      height: 54px;
+    }
+
+    /* Answer Key */
+    .answer-page .page-header {
+      border-bottom-color: var(--warn);
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .answer-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    .answer-card h3 {
+      margin-top: 0;
+      border-bottom: 1px solid var(--soft-border);
+      padding-bottom: 4px;
+    }
+
+    .hide-answers .answer-page {
+      display: none !important;
+    }
+
+    /* Print rules */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .page {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .page:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen Toolbar (hidden when printing) -->
+  <div class="toolbar">
+    <div class="toolbar-title">Nash's Holiday Math Mission — Ready to Print (A4 / Letter)</div>
+    <div class="toolbar-controls">
+      <label>
+        <input type="checkbox" id="toggleAnswers" checked />
+        Include Parent Answer Key (Page 5)
+      </label>
+      <button class="btn-print" onclick="window.print()">Print Packet</button>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 1: MISSION BRIEF + STAGE 1 ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span class="stage-badge">Stage 1 of 4 • Lava Obby Maze</span>
+      <span class="page-meta">Player: Nash &nbsp;|&nbsp; Age 10 Holiday Mission</span>
+    </div>
+
+    <div class="mission-banner">
+      <div class="mission-subtitle">Phineas &amp; Ferb × Roblox Crossover</div>
+      <h1>TRAPPED IN A ROBLOX SERVER!</h1>
+      <p style="margin-bottom: 0;">
+        <strong>Mission Brief:</strong> Dr. Doofenshmirtz accidentally fired his <em>Server-Suck-Inator</em> and zapped Phineas, Ferb, and Agent P straight into a glitched Roblox Christmas server! Beat all <strong>4 stages</strong> to collect the <strong>4-digit Server Escape Code</strong> and get everyone back to the backyard.
+      </p>
+    </div>
+
+    <h2>Stage 1: The Lava Obby Maze</h2>
+    <div class="story-box">
+      <strong>How to play:</strong> Start at <strong>START</strong> (top-left). Solve the math problem on your platform, then follow the arrow with the <strong>correct answer</strong> to jump to the next platform. Shade or trace your path until you reach the <strong>PORTAL</strong>. Watch out—wrong answers send you into sneaky trap loops!
+    </div>
+
+    <div class="maze-wrapper">
+      <div class="maze-grid">
+        <!-- Row 1 -->
+        <div class="maze-cell start">
+          <span class="cell-tag">START</span>
+          <div class="cell-eq">8 × 7 = ?</div>
+          <span class="arr arr-right">56 →</span>
+          <span class="arr arr-down">54 ↓</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">96 ÷ 4 = ?</div>
+          <span class="arr arr-right">24 →</span>
+          <span class="arr arr-down">26 ↓</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">16 × 5 = ?</div>
+          <span class="arr arr-right" style="top: 30%;">75 →</span>
+          <span class="arr arr-down">80 ↓</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">14 × 6 = ?</div>
+          <span class="arr arr-left" style="top: 70%;">← 74</span>
+          <span class="arr arr-down" style="left: 70%;">84 ↓</span>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="maze-cell">
+          <div class="cell-eq">15 × 6 = ?</div>
+          <span class="arr arr-right" style="top: 30%;">80 →</span>
+          <span class="arr arr-down" style="left: 30%;">90 ↓</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">72 ÷ 6 = ?</div>
+          <span class="arr arr-left" style="top: 70%;">← 14</span>
+          <span class="arr arr-down" style="left: 30%;">12 ↓</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">108 ÷ 9 = ?</div>
+          <span class="arr arr-left">← 14</span>
+          <span class="arr arr-right">12 →</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">23 × 4 = ?</div>
+          <span class="arr arr-up" style="left: 30%;">82 ↑</span>
+          <span class="arr arr-down">92 ↓</span>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="maze-cell">
+          <div class="cell-eq">13 × 5 = ?</div>
+          <span class="arr arr-up" style="left: 70%;">55 ↑</span>
+          <span class="arr arr-right" style="top: 30%;">65 →</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">18 × 4 = ?</div>
+          <span class="arr arr-left" style="top: 70%;">← 72</span>
+          <span class="arr arr-up" style="left: 70%;">64 ↑</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">19 × 6 = ?</div>
+          <span class="arr arr-left">← 104</span>
+          <span class="arr arr-down">114 ↓</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">135 ÷ 5 = ?</div>
+          <span class="arr arr-left">← 27</span>
+          <span class="arr arr-down" style="left: 30%;">25 ↓</span>
+        </div>
+
+        <!-- Row 4 -->
+        <div class="maze-cell finish">
+          <span class="cell-tag">PORTAL!</span>
+          <div class="cell-eq" style="font-size: 16px;">STAGE 1 CLEAR!</div>
+          <div class="cell-sub">You survived the Obby!</div>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">28 × 3 = ?</div>
+          <span class="arr arr-left">← 84</span>
+          <span class="arr arr-up">74 ↑</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">144 ÷ 6 = ?</div>
+          <span class="arr arr-left">← 24</span>
+          <span class="arr arr-right" style="top: 30%;">26 →</span>
+        </div>
+
+        <div class="maze-cell">
+          <div class="cell-eq">84 ÷ 7 = ?</div>
+          <span class="arr arr-up" style="left: 70%;">12 ↑</span>
+          <span class="arr arr-left" style="top: 70%;">← 14</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="code-box">
+      <div class="code-box-text">
+        <strong>Stage 1 Escape Digit:</strong> Count how many <strong>safe math platforms</strong> you solved on your winning path (include START, do <em>not</em> count the PORTAL). Write that number in the box →
+      </div>
+      <div class="digit-slot">#1</div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 2: STAGE 2 — BACKYARD TYCOON BUDGET ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span class="stage-badge">Stage 2 of 4 • Backyard Tycoon Budget</span>
+      <span class="page-meta">Phineas &amp; Ferb's Robux Blueprint</span>
+    </div>
+
+    <h2>Stage 2: Build the Escape Tycoon!</h2>
+    <div class="story-box">
+      <strong>Phineas:</strong> <em>"Ferb, I know what we're gonna do today! We're building a Holiday Escape Tycoon!"</em><br />
+      You start with a budget of <strong>1,000 Robux</strong>. Help Phineas &amp; Ferb calculate their core parts first, then spend your leftover Robux on cool upgrades!
+    </div>
+
+    <h3>Part A: Core Machine Parts (Calculate each total)</h3>
+    <table class="sheet-table">
+      <thead>
+        <tr>
+          <th>Part Name</th>
+          <th class="num-col">Cost Each</th>
+          <th class="num-col">Quantity</th>
+          <th class="num-col">Total Robux</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Speed Coils</strong></td>
+          <td class="num-col">45 Robux</td>
+          <td class="num-col">× 4</td>
+          <td class="write-cell"></td>
+        </tr>
+        <tr>
+          <td><strong>Checkpoint Flags</strong></td>
+          <td class="num-col">38 Robux</td>
+          <td class="num-col">× 6</td>
+          <td class="write-cell"></td>
+        </tr>
+        <tr>
+          <td><strong>Anti-Gravity Jump Pads</strong></td>
+          <td class="num-col">64 Robux</td>
+          <td class="num-col">× 3</td>
+          <td class="write-cell"></td>
+        </tr>
+        <tr>
+          <td><strong>Laser Barrier Doors</strong></td>
+          <td class="num-col">75 Robux</td>
+          <td class="num-col">× 2</td>
+          <td class="write-cell"></td>
+        </tr>
+        <tr>
+          <td colspan="3" style="text-align: right; background: var(--tint);"><strong>Total Spent on Core Parts:</strong></td>
+          <td class="write-cell"></td>
+        </tr>
+        <tr>
+          <td colspan="3" style="text-align: right; background: var(--accent-soft);"><strong>Robux Left Over (1,000 − Total Spent):</strong></td>
+          <td class="write-cell"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Part B: Ferb's Bonus Upgrade Shop (Your Choice!)</h3>
+    <p>Pick <strong>at least 2 upgrades</strong> using your leftover Robux from Part A. Try to get as close to 0 Robux left as possible <em>without</em> going over!</p>
+
+    <div class="shop-grid">
+      <div class="shop-card">
+        <strong>Pet Platypus</strong>
+        Fights glitches for you
+        <div class="shop-price">125 Robux</div>
+      </div>
+      <div class="shop-card">
+        <strong>Snowball Turret</strong>
+        Freezes enemy bots
+        <div class="shop-price">85 Robux</div>
+      </div>
+      <div class="shop-card">
+        <strong>Rainbow Trail</strong>
+        Glows while sprinting
+        <div class="shop-price">60 Robux</div>
+      </div>
+      <div class="shop-card">
+        <strong>VIP Boombox</strong>
+        Plays holiday tunes
+        <div class="shop-price">95 Robux</div>
+      </div>
+      <div class="shop-card">
+        <strong>Gravity Cape</strong>
+        Double-jump power
+        <div class="shop-price">140 Robux</div>
+      </div>
+      <div class="shop-card">
+        <strong>Santa Hat</strong>
+        Festive avatar drip
+        <div class="shop-price">35 Robux</div>
+      </div>
+    </div>
+
+    <table class="sheet-table">
+      <thead>
+        <tr>
+          <th>My Chosen Upgrades</th>
+          <th class="num-col">Robux Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="write-cell">1.</td><td class="write-cell"></td></tr>
+        <tr><td class="write-cell">2.</td><td class="write-cell"></td></tr>
+        <tr><td class="write-cell">3. (optional)</td><td class="write-cell"></td></tr>
+        <tr>
+          <td style="text-align: right; background: var(--tint);"><strong>Upgrade Total / Final Change Left:</strong></td>
+          <td class="write-cell"></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Part C: Tycoon Server Earnings</h3>
+    <div class="challenge-box">
+      <p><strong>1.</strong> 14 Roblox players buy Phineas &amp; Ferb's VIP Game Pass for <strong>15 Robux</strong> each. How many Robux do they earn in total?
+        <span class="work-line"></span> Robux
+      </p>
+      <p style="margin-bottom: 0;"><strong>2.</strong> Phineas, Ferb, and Isabella split those earned Robux <strong>equally among the 3 of them</strong>. How many Robux does each person get?
+        <span class="work-line"></span> Robux
+      </p>
+    </div>
+
+    <div class="code-box">
+      <div class="code-box-text">
+        <strong>Stage 2 Escape Digit:</strong> Take the <strong>FIRST digit</strong> of your answer to Part C #2 (how many Robux each person gets). Write it in the box →
+      </div>
+      <div class="digit-slot">#2</div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 3: STAGE 3 — AGENT P SECRET DECODER ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span class="stage-badge">Stage 3 of 4 • Agent P's Secret Decoder</span>
+      <span class="page-meta">Crack Doofenshmirtz's Admin Password</span>
+    </div>
+
+    <h2>Stage 3: Crack the Admin Password!</h2>
+    <div class="story-box">
+      <strong>Major Monogram:</strong> <em>"Agent P! Doofenshmirtz locked the Roblox Admin Panel with a ridiculous 2-word password. Always solve the part inside the <strong>(parentheses)</strong> first, then use the Decoder Key to match each answer to a letter!"</em>
+    </div>
+
+    <h3>Decoder Key</h3>
+    <div class="decoder-key">
+      <div class="key-tile"><strong>A</strong> = 36</div>
+      <div class="key-tile"><strong>B</strong> = 19</div>
+      <div class="key-tile"><strong>E</strong> = 44</div>
+      <div class="key-tile"><strong>L</strong> = 63</div>
+      <div class="key-tile"><strong>N</strong> = 28</div>
+      <div class="key-tile"><strong>O</strong> = 50</div>
+      <div class="key-tile"><strong>P</strong> = 42</div>
+      <div class="key-tile"><strong>R</strong> = 31</div>
+      <div class="key-tile"><strong>S</strong> = 81</div>
+      <div class="key-tile"><strong>T</strong> = 15</div>
+      <div class="key-tile"><strong>U</strong> = 24</div>
+      <div class="key-tile"><strong>Y</strong> = 55</div>
+    </div>
+
+    <h3>Solve All 12 Security Clues</h3>
+    <div class="clue-grid">
+      <div class="clue-card">
+        <span><span class="clue-num">1</span>(6 × 7) − 14 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+      <div class="clue-card">
+        <span><span class="clue-num">7</span>(15 + 3) × 2 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+
+      <div class="clue-card">
+        <span><span class="clue-num">2</span>(18 + 7) × 2 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+      <div class="clue-card">
+        <span><span class="clue-num">8</span>(90 ÷ 3) − 15 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+
+      <div class="clue-card">
+        <span><span class="clue-num">3</span>100 − (5 × 10) =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+      <div class="clue-card">
+        <span><span class="clue-num">9</span>(12 × 5) − 5 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+
+      <div class="clue-card">
+        <span><span class="clue-num">4</span>(50 + 26) ÷ 4 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+      <div class="clue-card">
+        <span><span class="clue-num">10</span>(100 − 16) ÷ 2 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+
+      <div class="clue-card">
+        <span><span class="clue-num">5</span>(9 × 6) − 12 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+      <div class="clue-card">
+        <span><span class="clue-num">11</span>(72 ÷ 6) × 2 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+
+      <div class="clue-card">
+        <span><span class="clue-num">6</span>(8 × 9) − 9 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+      <div class="clue-card">
+        <span><span class="clue-num">12</span>(11 × 8) − 7 =</span>
+        <span class="clue-ans"><span class="ans-box"></span>→<span class="letter-box"></span></span>
+      </div>
+    </div>
+
+    <div class="password-strip">
+      <strong>Doofenshmirtz's Secret Admin Password:</strong>
+      <div class="pw-slots">
+        <div class="pw-slot">1</div>
+        <div class="pw-slot">2</div>
+        <div class="pw-slot">3</div>
+        <div class="pw-slot">4</div>
+        <div class="pw-gap"></div>
+        <div class="pw-slot">5</div>
+        <div class="pw-slot">6</div>
+        <div class="pw-slot">7</div>
+        <div class="pw-slot">8</div>
+        <div class="pw-slot">9</div>
+        <div class="pw-slot">10</div>
+        <div class="pw-slot">11</div>
+        <div class="pw-slot">12</div>
+      </div>
+    </div>
+
+    <div style="border: 1.5px dashed var(--soft-border); border-radius: 8px; padding: 10px 12px; min-height: 75px; font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+      <strong>Scratch Space</strong> (use this space for working out your answers):
+    </div>
+
+    <div class="code-box">
+      <div class="code-box-text">
+        <strong>Stage 3 Escape Digit:</strong> Count how many letters are in the <strong>FIRST word</strong> of Doofenshmirtz's password. Write that number in the box →
+      </div>
+      <div class="digit-slot">#3</div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 4: STAGE 4 — BOSS FIGHT ==================== -->
+  <section class="page">
+    <div class="page-header">
+      <span class="stage-badge">Stage 4 of 4 • Final Boss Fight</span>
+      <span class="page-meta">Shut Down the Glitch-Inator!</span>
+    </div>
+
+    <h2>Stage 4: Boss Fight — The Glitch-Inator!</h2>
+    <div class="story-box">
+      <strong>Dr. Doofenshmirtz:</strong> <em>"Curse you, Nash and Perry the Platypus! You'll NEVER solve my two brain-teaser locks before the server crashes!"</em><br />
+      Beat both Boss Puzzles below. If you did them right, both puzzles will give you the <strong>exact same</strong> final Escape Digit!
+    </div>
+
+    <div class="boss-split">
+      <!-- Boss Puzzle A: Number Pyramid -->
+      <div class="boss-panel">
+        <h3 style="margin-top: 0;">Boss Lock A: Energy Pyramid</h3>
+        <p style="font-size: 12.5px;">
+          <strong>Rule:</strong> Every brick equals the <strong>SUM</strong> of the two bricks directly below it. (Hint: use subtraction to find missing lower bricks first!)
+        </p>
+
+        <div class="pyramid">
+          <div class="pyr-row">
+            <div class="pyr-brick top" title="Boss Core"></div>
+          </div>
+          <div class="pyr-row">
+            <div class="pyr-brick"></div>
+            <div class="pyr-brick"></div>
+          </div>
+          <div class="pyr-row">
+            <div class="pyr-brick given">37</div>
+            <div class="pyr-brick"></div>
+            <div class="pyr-brick given">31</div>
+          </div>
+          <div class="pyr-row">
+            <div class="pyr-brick given">14</div>
+            <div class="pyr-brick"></div>
+            <div class="pyr-brick given">19</div>
+            <div class="pyr-brick"></div>
+          </div>
+        </div>
+
+        <p style="font-size: 12px; color: var(--muted); margin-top: 12px; text-align: center;">
+          <strong>Boss Core Check:</strong> What is the <strong>middle digit</strong> of the top brick? <span class="work-line" style="min-width: 36px;"></span>
+        </p>
+      </div>
+
+      <!-- Boss Puzzle B: Cross-Number -->
+      <div class="boss-panel">
+        <h3 style="margin-top: 0;">Boss Lock B: Cross-Number</h3>
+        <p style="font-size: 12.5px;">
+          <strong>Rule:</strong> Just like a crossword, write <strong>one digit</strong> per square. Use the Down clues to double-check your Across answers!
+        </p>
+
+        <div class="cross-grid">
+          <div class="cross-cell"><span class="cross-num">1</span></div>
+          <div class="cross-cell"><span class="cross-num">2</span></div>
+          <div class="cross-cell"><span class="cross-num">3</span></div>
+
+          <div class="cross-cell"><span class="cross-num">4</span></div>
+          <div class="cross-cell center"></div>
+          <div class="cross-cell"></div>
+
+          <div class="cross-cell"><span class="cross-num">5</span></div>
+          <div class="cross-cell"></div>
+          <div class="cross-cell"></div>
+        </div>
+
+        <div class="cross-clues">
+          <div>
+            <strong>ACROSS</strong>
+            <ul>
+              <li><strong>1.</strong> 41 × 6</li>
+              <li><strong>4.</strong> 920 − 67</li>
+              <li><strong>5.</strong> 125 + 72</li>
+            </ul>
+          </div>
+          <div>
+            <strong>DOWN</strong>
+            <ul>
+              <li><strong>1.</strong> 350 − 69</li>
+              <li><strong>2.</strong> 51 × 9</li>
+              <li><strong>3.</strong> 489 + 148</li>
+            </ul>
+          </div>
+        </div>
+
+        <p style="font-size: 12px; color: var(--muted); margin-top: 10px; text-align: center;">
+          <strong>Center Square Check:</strong> What digit is in the shaded center square? <span class="work-line" style="min-width: 36px;"></span>
+        </p>
+      </div>
+    </div>
+
+    <div style="border: 1.5px dashed var(--soft-border); border-radius: 8px; padding: 10px 12px; min-height: 95px; font-size: 12px; color: var(--muted); margin-bottom: 12px;">
+      <strong>Boss Battle Scratch Space:</strong>
+    </div>
+
+    <div class="final-lock">
+      <h2 style="justify-content: center; margin-bottom: 4px;">FINAL SERVER ESCAPE CODE</h2>
+      <p style="margin-bottom: 6px;">Copy your 4 Escape Digits from Stages 1–4 to shut down the Glitch-Inator and win the mission!</p>
+      <div class="final-digits">
+        <div class="final-digit-wrap">
+          <div class="digit-slot">#1</div>
+          <span>Stage 1</span>
+        </div>
+        <div class="final-digit-wrap">
+          <div class="digit-slot">#2</div>
+          <span>Stage 2</span>
+        </div>
+        <div class="final-digit-wrap">
+          <div class="digit-slot">#3</div>
+          <span>Stage 3</span>
+        </div>
+        <div class="final-digit-wrap">
+          <div class="digit-slot">#4</div>
+          <span>Stage 4</span>
+        </div>
+      </div>
+      <p style="font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 0;">
+        Show your completed code to Mom or Dad to verify your victory!
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 5: PARENT ANSWER KEY ==================== -->
+  <section class="page answer-page">
+    <div class="page-header">
+      <span class="stage-badge" style="background: var(--warn);">Parent Answer Key — Keep Separate</span>
+      <span class="page-meta">Nash's Mission: Trapped in a Roblox Server</span>
+    </div>
+
+    <div class="mission-banner" style="background: var(--warn-soft); border-color: var(--warn); text-align: center;">
+      <div class="mission-subtitle" style="color: var(--warn);">Quick Check</div>
+      <h1 style="font-size: 22px; margin-bottom: 2px;">FINAL 4-DIGIT ESCAPE CODE: &nbsp; 9 — 7 — 4 — 5</h1>
+      <p style="margin-bottom: 0; font-size: 12.5px;">If Nash gets <strong>9 - 7 - 4 - 5</strong>, he solved all 4 stages accurately!</p>
+    </div>
+
+    <div class="answer-grid">
+      <div class="answer-card">
+        <h3>Stage 1: Lava Obby Maze</h3>
+        <p><strong>Winning Path (9 safe platforms):</strong></p>
+        <ol style="margin: 4px 0 8px 0; padding-left: 18px;">
+          <li>(1,1) START: 8 × 7 = <strong>56</strong> (Right)</li>
+          <li>(1,2): 96 ÷ 4 = <strong>24</strong> (Right)</li>
+          <li>(1,3): 16 × 5 = <strong>80</strong> (Down)</li>
+          <li>(2,3): 108 ÷ 9 = <strong>12</strong> (Right)</li>
+          <li>(2,4): 23 × 4 = <strong>92</strong> (Down)</li>
+          <li>(3,4): 135 ÷ 5 = <strong>27</strong> (Left)</li>
+          <li>(3,3): 19 × 6 = <strong>114</strong> (Down)</li>
+          <li>(4,3): 144 ÷ 6 = <strong>24</strong> (Left)</li>
+          <li>(4,2): 28 × 3 = <strong>84</strong> (Left → PORTAL)</li>
+        </ol>
+        <p style="margin-bottom: 0;"><strong>Escape Digit #1:</strong> <strong>9</strong></p>
+      </div>
+
+      <div class="answer-card">
+        <h3>Stage 2: Backyard Tycoon Budget</h3>
+        <p><strong>Part A — Core Parts:</strong></p>
+        <ul style="margin: 4px 0 6px 0; padding-left: 18px;">
+          <li>Speed Coils (45 × 4) = <strong>180</strong></li>
+          <li>Checkpoint Flags (38 × 6) = <strong>228</strong></li>
+          <li>Jump Pads (64 × 3) = <strong>192</strong></li>
+          <li>Laser Doors (75 × 2) = <strong>150</strong></li>
+          <li><strong>Total Spent:</strong> <strong>750 Robux</strong></li>
+          <li><strong>Robux Left Over:</strong> 1,000 − 750 = <strong>250 Robux</strong></li>
+        </ul>
+        <p><strong>Part B — Bonus Shop:</strong> Any 2+ items totaling ≤ 250 Robux (e.g., Gravity Cape 140 + VIP Boombox 95 = 235; or Pet Platypus 125 + Snowball Turret 85 + Santa Hat 35 = 245).</p>
+        <p style="margin-bottom: 0;"><strong>Part C:</strong> #1: 14 × 15 = <strong>210</strong> &nbsp;|&nbsp; #2: 210 ÷ 3 = <strong>70</strong><br />
+        <strong>Escape Digit #2:</strong> <strong>7</strong></p>
+      </div>
+
+      <div class="answer-card">
+        <h3>Stage 3: Agent P's Secret Decoder</h3>
+        <p><strong>Password:</strong> <strong>NOOB PLATYPUS</strong></p>
+        <ol style="margin: 4px 0 8px 0; padding-left: 18px; columns: 2;">
+          <li>42 − 14 = <strong>28 (N)</strong></li>
+          <li>25 × 2 = <strong>50 (O)</strong></li>
+          <li>100 − 50 = <strong>50 (O)</strong></li>
+          <li>76 ÷ 4 = <strong>19 (B)</strong></li>
+          <li>54 − 12 = <strong>42 (P)</strong></li>
+          <li>72 − 9 = <strong>63 (L)</strong></li>
+          <li>18 × 2 = <strong>36 (A)</strong></li>
+          <li>30 − 15 = <strong>15 (T)</strong></li>
+          <li>60 − 5 = <strong>55 (Y)</strong></li>
+          <li>84 ÷ 2 = <strong>42 (P)</strong></li>
+          <li>12 × 2 = <strong>24 (U)</strong></li>
+          <li>88 − 7 = <strong>81 (S)</strong></li>
+        </ol>
+        <p style="margin-bottom: 0;"><strong>Escape Digit #3:</strong> <strong>4</strong> (4 letters in NOOB)</p>
+      </div>
+
+      <div class="answer-card">
+        <h3>Stage 4: Boss Fight</h3>
+        <p><strong>Boss Lock A — Energy Pyramid:</strong></p>
+        <ul style="margin: 4px 0 6px 0; padding-left: 18px;">
+          <li>Top (Row 1): <strong>152</strong> (middle digit = <strong>5</strong>)</li>
+          <li>Row 2: <strong>79</strong>, <strong>73</strong></li>
+          <li>Row 3: 37, <strong>42</strong>, 31</li>
+          <li>Row 4: 14, <strong>23</strong>, 19, <strong>12</strong></li>
+        </ul>
+        <p><strong>Boss Lock B — Cross-Number:</strong></p>
+        <ul style="margin: 4px 0 6px 0; padding-left: 18px;">
+          <li>Across: 1A = <strong>246</strong>, 4A = <strong>853</strong>, 5A = <strong>197</strong></li>
+          <li>Down: 1D = <strong>281</strong>, 2D = <strong>459</strong>, 3D = <strong>637</strong></li>
+          <li>Center square = <strong>5</strong></li>
+        </ul>
+        <p style="margin-bottom: 0;"><strong>Escape Digit #4:</strong> <strong>5</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const toggle = document.getElementById('toggleAnswers');
+    toggle.addEventListener('change', () => {
+      document.body.classList.toggle('hide-answers', !toggle.checked);
+    });
+  </script>
+</body>
+</html>

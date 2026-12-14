@@ -10,6 +10,7 @@ import {
   Smile,
   Printer,
 } from "lucide-react";
+import { getActivitiesForUser } from "@/lib/activities";
 import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
 import { parseLaunchpadTools } from "@/lib/launchpad";
@@ -21,6 +22,7 @@ import {
   type SidebarWidgetId,
 } from "@/lib/space-widgets";
 import AppShell from "@/components/AppShell";
+import ActivitiesCard from "@/components/ActivitiesCard";
 import UserAvatar from "@/components/UserAvatar";
 import BucketListWidget from "@/components/BucketListWidget";
 import CountdownWidget from "@/components/CountdownWidget";
@@ -149,6 +151,8 @@ export default async function UserBlogPage({
   const fav = owner.favorites || {};
   const hasFavorites = fav.game || fav.movie || fav.song || fav.food;
   const isOwner = viewer.id === owner.id;
+  const isParent = viewer.role === "admin" || viewer.role === "reader";
+  const activities = getActivitiesForUser(owner.username);
   const allFamilyTools = parseLaunchpadTools(settings.launchpad_tools_json);
   const hiddenSet = new Set(owner.launchpad_hidden || []);
   const visibleFamilyTools = allFamilyTools.filter((t) => !hiddenSet.has(t.id));
@@ -490,10 +494,16 @@ export default async function UserBlogPage({
 
       {/* Customizable 2-Column Laptop Homepage */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Main Column: Entries, Calendar, Gallery, Badges */}
+        {/* Main Column: Printable Activities, Entries, Calendar, Gallery, Badges */}
         <div
           className={`lg:col-span-8 min-w-0 ${sidebarOnLeft ? "lg:order-2" : "lg:order-1"}`}
         >
+          <ActivitiesCard
+            activities={activities}
+            ownerUsername={owner.username}
+            isParent={isParent}
+            theme={theme}
+          />
           <BlogBrowser
             initialPosts={posts}
             gallery={gallery}

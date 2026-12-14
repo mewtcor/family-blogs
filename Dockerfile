@@ -21,6 +21,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -r
 
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/activities ./activities
 
 RUN mkdir -p /app/data/uploads /app/data/redacted /app/public-export
 

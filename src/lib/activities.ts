@@ -1,0 +1,95 @@
+import fs from "node:fs";
+import path from "node:path";
+
+export interface PrintableActivity {
+  slug: string;
+  username: string;
+  title: string;
+  subtitle: string;
+  emoji: string;
+  badge: string;
+  description: string;
+  filePath: string; // relative to activities/
+  hasParentAnswerKey: boolean;
+  createdAt: string;
+}
+
+export const PRINTABLE_ACTIVITIES: PrintableActivity[] = [
+  {
+    slug: "trapped-in-a-roblox-server",
+    username: "nash",
+    title: "Trapped in a Roblox Server!",
+    subtitle: "Phineas & Ferb × Roblox Crossover",
+    emoji: "🎮",
+    badge: "Printable Math Mission · 4 Stages",
+    description:
+      "Dr. Doofenshmirtz zapped Phineas, Ferb, and Agent P into a glitched Roblox Christmas server! Beat all 4 math stages to collect the 4-digit Escape Code.",
+    filePath: "nash/trapped-in-a-roblox-server.html",
+    hasParentAnswerKey: true,
+    createdAt: "2026-12-15",
+  },
+];
+
+export function getActivitiesForUser(username: string): PrintableActivity[] {
+  const lower = username.trim().toLowerCase();
+  return PRINTABLE_ACTIVITIES.filter((a) => a.username.toLowerCase() === lower);
+}
+
+export function getActivityBySlug(
+  username: string,
+  slug: string
+): PrintableActivity | null {
+  const lowerUser = username.trim().toLowerCase();
+  const lowerSlug = slug.trim().toLowerCase();
+  return (
+    PRINTABLE_ACTIVITIES.find(
+      (a) =>
+        a.username.toLowerCase() === lowerUser &&
+        a.slug.toLowerCase() === lowerSlug
+    ) || null
+  );
+}
+
+export function loadActivityHtml(
+  activity: PrintableActivity,
+  options: { includeAnswers: boolean; backUrl: string }
+): string | null {
+  const activitiesRoot = path.resolve(process.cwd(), "activities");
+  const fullPath = path.resolve(activitiesRoot, activity.filePath);
+  if (!fullPath.startsWith(activitiesRoot + path.sep)) {
+    return null;
+  }
+  if (!fs.existsSync(fullPath)) {
+    return null;
+  }
+
+  let html = fs.readFileSync(fullPath, "utf8");
+
+  if (!options.includeAnswers && activity.hasParentAnswerKey) {
+    // Strip the Parent Answer Key section completely on the server so kids cannot peek
+    html = html.replace(
+      /(?:<!--[^>]*ANSWER KEY[^>]*-->\s*)?<section\s+class="page\s+answer-page"[\s\S]*?<\/section>/gi,
+      ""
+    );
+    // Strip the answer-key checkbox toggle from the screen toolbar
+    html = html.replace(
+      /<label>\s*<input[^>]*id="toggleAnswers"[^>]*>[\s\S]*?<\/label>/gi,
+      ""
+    );
+    // Strip the toggleAnswers script so there are no null-reference errors
+    html = html.replace(
+      /<script>\s*const toggle = document\.getElementById\(['"]toggleAnswers['"]\);[\s\S]*?<\/script>/gi,
+      ""
+    );
+  }
+
+  // Inject a clean screen-only "Back to Space" link in the toolbar
+  const safeBackUrl = options.backUrl.replace(/"/g, "&quot;");
+  const backButton = `<a href="${safeBackUrl}" style="color:#e5e7eb;text-decoration:none;font-size:13px;font-weight:700;padding:7px 12px;border-radius:7px;background:rgba(255,255,255,0.12);">← Back to Space</a>`;
+  html = html.replace(
+    /(<div class="toolbar-controls">)/i,
+    `$1\n      ${backButton}`
+  );
+
+  return html;
+}
