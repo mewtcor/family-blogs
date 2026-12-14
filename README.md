@@ -1,29 +1,38 @@
-# Family Blog Space
+# Family Space
 
-A custom, self-hosted personal blogging & creative journal app designed for **home LAN** use — giving each young writer their own private, customizable space while offering quiet parent oversight and an optional **anonymous static public blog** export.
+A custom, self-hosted personal blogging & creative journal app designed for **home LAN** (and private Tailscale) use — giving each young writer their own private, deeply customizable **Space** while offering quiet parent oversight and an optional **anonymous static public site** export.
 
 ## Features
-- **Private Personal Spaces:** Each author sees only their own blog and entries — no shared feed or cross-account access.
-- **Deep Personalization:** 4 live-preview themes (*Midnight Neon*, *Cozy Notebook*, *Pixel Arcade*, *Sunny Scrapbook*), custom uploaded or hand-drawn banners, 4 font styles, 4 background paper patterns, *"Currently..."* cards, All-Time Favorites, and an interactive Goals & Bucket List widget.
+- **Private Personal Spaces:** Each author sees only their own Space and entries — no shared feed or cross-account access.
+- **Deep Personalization Studio (`/settings`):**
+  - **9 Live-Preview Themes:** *Midnight Neon*, *Cozy Notebook*, *Pixel Arcade*, *Sunny Scrapbook*, *Anime Pop*, *Sakura Pastel*, *Ocean Breeze*, *Forest Camp*, and *Galaxy Purple*.
+  - **Custom Wallpapers & Visual Polish:** Upload or hand-draw full-page wallpapers (Cover / Tiled / Fixed + tint & blur sliders), 10 custom accent color swatches, 4 card styles (*Soft Rounded*, *Frosted Glass*, *Comic/Manga*, *Crisp Flat*), 4 font styles, 5 background patterns (including *Manga Dots*), and 5 toggleable floating ambient effects (*Sparkles*, *Stars*, *Sakura Petals*, *Snow*, *Anime Sparks*).
+  - **Identity & Banner Effects:** Custom uploaded or hand-drawn banners, custom photo/doodle avatars with 6 frames, 5 **Space Title Effects** (*Classic Crisp*, *Sunset Gradient*, *Neon Glow*, *Comic Pop*, *Pixel Shadow*), pinned motto bubble, up to 5 banner stickers, and up to 3 **Featured Banner Badges**.
+  - **Saved Vibe Presets:** Save up to 6 named theme/wallpaper/accent/title combos and switch between them in one click.
+  - **Room Layout & Custom Labels:** Flip the sidebar left or right, reorder or hide any sidebar widget, rename *"Currently..."* and *"All-Time Favorites"* slots, and customize the main *"My Entries"* heading.
+- **Interactive Space Widgets:**
+  - **Space Companion (Virtual Pet):** Adopt a pet (6 species, 7 accessories, custom name) with a gentle time-decaying **Food, Hygiene, and Grooming** care system (snacks, baths, brushing, patting, and XP leveling).
+  - **Countdowns & Mini Pinboard:** Count down to birthdays, holidays, or big days, and pin colorful sticky notes, photos, or quick doodles onto a sidebar corkboard.
+  - **Kids' Launchpad & Notes for Mom & Dad:** SafeSearch bar, family shortcuts, Audiobookshelf *"Continue Listening"*, Spotify *"My Soundtrack"* mini-player, Goals & Bucket List, and quick reminders/replies with parents.
 - **Interactive Creative Studio:**
   - Tiptap rich block editor with starter templates (*Daily Log*, *Photo/Video Dump*, *Star-Rating Review*, *Top 5 Ranking*), **Spark Me** prompts, **YouTube embeds**, **Callout boxes**, **Spoiler boxes**, **Voice Note audio recorder**, auto-save drafts, and an offline **Writing Helper**.
   - **Doodle Studio:** 4-panel comic grid, notebook & graph paper templates, shapes, flood-fill bucket, and emoji stamps.
 - **Rich Browsing & Keepsakes:** Magazine Grid vs. List view, Pin-to-Top, Story Series with Previous/Next Chapter links, **Mood & Entry Calendar**, **Gallery** wall with lightbox, **Badges & Stats** trophy shelf, Random Memory button, and **Yearbook PDF** printable book view.
-- **Media Pipeline:** Automatic WebP optimization & EXIF/GPS stripping (`sharp`) for photos, and `ffmpeg` H.264 MP4 compression + poster thumbnails for videos.
+- **Media Pipeline:** Automatic WebP optimization & EXIF/GPS stripping (`sharp` with automatic `ffmpeg` `libwebp` fallback for older x86-64-v1 CPUs) for photos, and `ffmpeg` H.264 MP4 compression + poster thumbnails for videos.
 - **Parent Hub & Anonymous Static Export:**
-  - Quiet read oversight of all entries, editable LAN & public site names, and account/password management.
+  - Quiet read oversight of all entries, editable LAN & public site names, Kids' Launchpad configuration, and account/password management.
   - **Redaction Studio** with a **Smart Privacy Scanner** and built-in **Photo Blur Tool** (pixelates sensitive areas onto a separate public copy without modifying originals).
   - One-click **Build Static Public Site** into `./public-export` with **Live Preview** — ready to deploy to Cloudflare Pages, Netlify, or GitHub Pages.
 
 ## Screenshots
 
-Captured from a fresh demo database (built-in demo accounts only). Names, usernames and home-network addresses are blurred.
+Captured from a fresh demo database (built-in demo accounts and placeholder `home.local` URLs only).
 
 | | |
 |---|---|
-| **Sign in**<br>![Sign in](docs/screenshots/01-login.png) | **Kid's blog home** — entries, launchpad, note to parents<br>![Kid home](docs/screenshots/02-kid-home.png) |
+| **Sign in**<br>![Sign in](docs/screenshots/01-login.png) | **Kid's Space home** — Space Companion pet, Launchpad, Countdowns, Mini Pinboard & entries<br>![Kid home](docs/screenshots/02-kid-home.png) |
 | **Reading a post**<br>![Post](docs/screenshots/03-post.png) | **Writing** — templates, rich editor, mood & tags<br>![Write](docs/screenshots/04-write-editor.png) |
-| **Customize** — themes, fonts, identity, favourites<br>![Customize](docs/screenshots/05-customize.png) | **Mood calendar**<br>![Mood calendar](docs/screenshots/06-mood-calendar.png) |
+| **Customize Space** — live banner preview, Vibe Presets, 9 themes & accents<br>![Customize](docs/screenshots/05-customize.png) | **Mood calendar**<br>![Mood calendar](docs/screenshots/06-mood-calendar.png) |
 | **Badges & stats**<br>![Badges](docs/screenshots/07-badges.png) | **Yearbook (print / PDF)**<br>![Yearbook](docs/screenshots/08-yearbook.png) |
 | **Parent Hub — public review queue**<br>![Parent hub](docs/screenshots/09-parent-dashboard.png) | **Parent Hub — all family posts**<br>![All posts](docs/screenshots/10-parent-all-posts.png) |
 | **Parent Hub — kids' launchpad**<br>![Launchpad](docs/screenshots/11-parent-launchpad.png) | **Parent Hub — site names & accounts**<br>![Accounts](docs/screenshots/12-parent-accounts.png) |
