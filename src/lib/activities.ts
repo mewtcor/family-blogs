@@ -54,7 +54,11 @@ export function getActivityBySlug(
 
 export function loadActivityHtml(
   activity: PrintableActivity,
-  options: { includeAnswers: boolean; backUrl: string }
+  options: {
+    includeAnswers: boolean;
+    allowPrint: boolean;
+    backUrl: string;
+  }
 ): string | null {
   const activitiesRoot = path.resolve(process.cwd(), "activities");
   const fullPath = path.resolve(activitiesRoot, activity.filePath);
@@ -68,7 +72,7 @@ export function loadActivityHtml(
   let html = fs.readFileSync(fullPath, "utf8");
 
   if (!options.includeAnswers && activity.hasParentAnswerKey) {
-    // Strip the Parent Answer Key section completely on the server so kids cannot peek
+    // Strip the Parent Answer Key section completely on the server
     html = html.replace(
       /(?:<!--[^>]*ANSWER KEY[^>]*-->\s*)?<section\s+class="page\s+answer-page"[\s\S]*?<\/section>/gi,
       ""
@@ -82,6 +86,20 @@ export function loadActivityHtml(
     html = html.replace(
       /<script>\s*const toggle = document\.getElementById\(['"]toggleAnswers['"]\);[\s\S]*?<\/script>/gi,
       ""
+    );
+  }
+
+  if (!options.allowPrint) {
+    // Remove the Print Packet button and print wording for kids
+    html = html.replace(
+      /<button[^>]*class="btn-print"[^>]*>[\s\S]*?<\/button>/gi,
+      ""
+    );
+    html = html.replace(/\s*—\s*Ready to Print\s*\([^)]*\)/gi, "");
+    // Also disable browser Ctrl+P printing on kid view
+    html = html.replace(
+      /<\/style>/i,
+      `\n    @media print {\n      body * { display: none !important; }\n      body::before {\n        content: "Ask Mom or Dad to print this activity!";\n        display: block;\n        padding: 24px;\n        font-size: 16px;\n        font-weight: 700;\n      }\n    }\n  </style>`
     );
   }
 

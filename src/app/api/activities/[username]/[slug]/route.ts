@@ -5,7 +5,7 @@ import { getActivityBySlug, loadActivityHtml } from "@/lib/activities";
 export const dynamic = "force-dynamic";
 
 export async function GET(
-  _req: Request,
+  req: Request,
   context: { params: Promise<{ username: string; slug: string }> }
 ) {
   const viewer = await getCurrentUser();
@@ -28,10 +28,18 @@ export async function GET(
     return NextResponse.json({ error: "Activity not found" }, { status: 404 });
   }
 
-  // Parents (admin/reader) see the Parent Answer Key; kids (author) do not
-  const includeAnswers = viewer.role === "admin" || viewer.role === "reader";
+  const isParent = viewer.role === "admin" || viewer.role === "reader";
+  const { searchParams } = new URL(req.url);
+  const wantsAnswers = searchParams.get("answers") === "1";
+
+  // Answer key is strictly parent-only AND only shown when explicitly requested via ?answers=1
+  if (wantsAnswers && !isParent) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const html = loadActivityHtml(activity, {
-    includeAnswers,
+    includeAnswers: isParent && wantsAnswers,
+    allowPrint: isParent,
     backUrl: `/blog/${activity.username}`,
   });
 

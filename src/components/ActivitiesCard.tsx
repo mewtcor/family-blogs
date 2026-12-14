@@ -1,5 +1,5 @@
 import React from "react";
-import { Printer, ExternalLink, ShieldCheck } from "lucide-react";
+import { BookOpen, Printer, ExternalLink, KeyRound } from "lucide-react";
 import type { PrintableActivity } from "@/lib/activities";
 import type { ThemeConfig } from "@/lib/themes";
 
@@ -25,10 +25,10 @@ export default function ActivitiesCard({
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <span className="text-lg" aria-hidden="true">
-            🖨️
+            🎯
           </span>
           <h2 className="text-sm font-extrabold uppercase tracking-wider">
-            Printable Activities
+            {isParent ? "Printable Activities" : "My Activities"}
           </h2>
           <span
             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${theme.badgeBg}`}
@@ -36,22 +36,14 @@ export default function ActivitiesCard({
             {activities.length}
           </span>
         </div>
-        {isParent && (
-          <span
-            className={`inline-flex items-center gap-1 text-[11px] font-semibold ${theme.textMuted}`}
-            title="Kids cannot see the Parent Answer Key when they open activities"
-          >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            Parent view includes Answer Key
-          </span>
-        )}
       </div>
 
       <div className="space-y-3">
         {activities.map((activity) => {
-          const href = `/api/activities/${encodeURIComponent(
+          const baseHref = `/api/activities/${encodeURIComponent(
             ownerUsername.toLowerCase()
           )}/${encodeURIComponent(activity.slug)}`;
+          const answerHref = `${baseHref}?answers=1`;
 
           return (
             <div
@@ -89,16 +81,43 @@ export default function ActivitiesCard({
                 </div>
               </div>
 
-              <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm hover:scale-[1.02] transition inline-flex items-center justify-center gap-2 shrink-0 ${theme.accentBg}`}
-              >
-                <Printer className="w-4 h-4" />
-                <span>Open &amp; Print</span>
-                <ExternalLink className="w-3.5 h-3.5 opacity-80" />
-              </a>
+              <div className="flex flex-wrap sm:flex-col gap-2 shrink-0">
+                <a
+                  href={baseHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm hover:scale-[1.02] transition inline-flex items-center justify-center gap-2 ${theme.accentBg}`}
+                >
+                  {isParent ? (
+                    <>
+                      <Printer className="w-4 h-4" />
+                      <span>Open &amp; Print</span>
+                    </>
+                  ) : (
+                    <>
+                      <BookOpen className="w-4 h-4" />
+                      <span>Open Activity</span>
+                    </>
+                  )}
+                  <ExternalLink className="w-3.5 h-3.5 opacity-80" />
+                </a>
+
+                {isParent && activity.hasParentAnswerKey && (
+                  <a
+                    href={answerHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`px-3.5 py-2 rounded-xl font-bold text-xs border transition inline-flex items-center justify-center gap-1.5 ${
+                      theme.isDark
+                        ? "bg-amber-500/15 border-amber-400/40 text-amber-200 hover:bg-amber-500/25"
+                        : "bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100"
+                    }`}
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Parent Answer Key</span>
+                  </a>
+                )}
+              </div>
             </div>
           );
         })}
