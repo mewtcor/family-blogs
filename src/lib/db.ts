@@ -143,6 +143,19 @@ function initSchema(db: SqliteDb) {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS kid_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      recipient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      category TEXT NOT NULL DEFAULT 'note' CHECK(category IN ('note', 'reminder', 'chore', 'praise')),
+      message TEXT NOT NULL,
+      due_date TEXT,
+      status TEXT NOT NULL DEFAULT 'sent' CHECK(status IN ('sent', 'seen', 'done')),
+      kid_reply TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
   `);
 
   const defaultSettings: Record<string, string> = {

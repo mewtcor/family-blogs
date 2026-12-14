@@ -5,6 +5,7 @@ export interface PrintableActivity {
   slug: string;
   username: string;
   title: string;
+  launchpadLabel: string;
   subtitle: string;
   emoji: string;
   badge: string;
@@ -19,6 +20,7 @@ export const PRINTABLE_ACTIVITIES: PrintableActivity[] = [
     slug: "trapped-in-a-roblox-server",
     username: "nash",
     title: "Trapped in a Roblox Server!",
+    launchpadLabel: "Math Mission",
     subtitle: "Phineas & Ferb × Roblox Crossover",
     emoji: "🎮",
     badge: "Printable Math Mission · 4 Stages",

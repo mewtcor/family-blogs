@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
-import { mapParentNoteRow } from "@/lib/parent-notes";
+import { mapKidMessageRow, mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
 import AppShell from "@/components/AppShell";
 import LoginView from "@/components/LoginView";
@@ -86,6 +86,29 @@ export default async function HomePage() {
     .all();
   const parentNotes = noteRows.map(mapParentNoteRow);
 
+  const kidMessageRows = db
+    .prepare(
+      `SELECT m.*,
+        s.display_name as sender_name,
+        s.avatar_emoji as sender_avatar,
+        r.display_name as recipient_name,
+        r.username as recipient_username,
+        r.avatar_emoji as recipient_avatar
+       FROM kid_messages m
+       JOIN users s ON s.id = m.sender_id
+       JOIN users r ON r.id = m.recipient_id
+       ORDER BY CASE m.status WHEN 'sent' THEN 0 WHEN 'seen' THEN 1 ELSE 2 END ASC, m.created_at DESC
+       LIMIT 60`
+    )
+    .all();
+  const kidMessages = kidMessageRows.map(mapKidMessageRow);
+  const kidOptions = kids.map((k) => ({
+    id: k.id,
+    display_name: k.display_name,
+    username: k.username,
+    avatar_emoji: k.avatar_emoji,
+  }));
+
   return (
     <AppShell user={user} siteName={siteName}>
       <section
@@ -117,6 +140,8 @@ export default async function HomePage() {
 
       <ParentNotesInbox
         initialNotes={parentNotes}
+        initialKidMessages={kidMessages}
+        kids={kidOptions}
         theme={theme}
         canDelete={user.role === "admin"}
       />

@@ -13,8 +13,12 @@ import {
 import { getActivitiesForUser } from "@/lib/activities";
 import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
-import { parseLaunchpadTools } from "@/lib/launchpad";
-import { mapParentNoteRow } from "@/lib/parent-notes";
+import {
+  getKidLaunchpadTools,
+  parseLaunchpadTools,
+  type LaunchpadTool,
+} from "@/lib/launchpad";
+import { mapKidMessageRow, mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
 import {
   computeBadges,
@@ -154,8 +158,19 @@ export default async function UserBlogPage({
   const isParent = viewer.role === "admin" || viewer.role === "reader";
   const activities = getActivitiesForUser(owner.username);
   const allFamilyTools = parseLaunchpadTools(settings.launchpad_tools_json);
+  const kidExtraTools = getKidLaunchpadTools(owner.username);
+  const activityLaunchpadTools: LaunchpadTool[] = activities.map((act) => ({
+    id: `activity_${act.slug}`,
+    label: act.launchpadLabel,
+    url: `/api/activities/${encodeURIComponent(owner.username.toLowerCase())}/${encodeURIComponent(act.slug)}`,
+    icon: act.emoji,
+  }));
   const hiddenSet = new Set(owner.launchpad_hidden || []);
-  const visibleFamilyTools = allFamilyTools.filter((t) => !hiddenSet.has(t.id));
+  const visibleFamilyTools = [
+    ...activityLaunchpadTools,
+    ...kidExtraTools,
+    ...allFamilyTools,
+  ].filter((t) => !hiddenSet.has(t.id));
 
   const parentNoteRows = db
     .prepare(
@@ -168,6 +183,24 @@ export default async function UserBlogPage({
     )
     .all(owner.id);
   const parentNotes = parentNoteRows.map(mapParentNoteRow);
+
+  const parentMessageRows = db
+    .prepare(
+      `SELECT m.*,
+        s.display_name as sender_name,
+        s.avatar_emoji as sender_avatar,
+        r.display_name as recipient_name,
+        r.username as recipient_username,
+        r.avatar_emoji as recipient_avatar
+       FROM kid_messages m
+       JOIN users s ON s.id = m.sender_id
+       JOIN users r ON r.id = m.recipient_id
+       WHERE m.recipient_id = ?
+       ORDER BY CASE m.status WHEN 'sent' THEN 0 WHEN 'seen' THEN 1 ELSE 2 END ASC, m.created_at DESC
+       LIMIT 30`
+    )
+    .all(owner.id);
+  const parentMessages = parentMessageRows.map(mapKidMessageRow);
   const allBadges = computeBadges(stats);
   const unlockedBadgeMap = new Map(
     allBadges.filter((b) => b.unlocked).map((b) => [b.id, b])
@@ -233,7 +266,11 @@ export default async function UserBlogPage({
           <KidParentNoteWidget
             key="parent_notes"
             initialNotes={parentNotes}
+            initialParentMessages={parentMessages}
             isOwner={isOwner}
+            isParent={isParent}
+            ownerId={owner.id}
+            ownerName={owner.display_name}
             theme={theme}
           />
         );

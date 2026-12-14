@@ -2,6 +2,7 @@ import { sanitizeHttpUrl } from "./launchpad";
 
 export type NoteCategory = "school" | "fee" | "event" | "other";
 export type NoteStatus = "sent" | "seen" | "done";
+export type KidMessageCategory = "note" | "reminder" | "chore" | "praise";
 
 export interface ParentNoteItem {
   id: number;
@@ -17,6 +18,71 @@ export interface ParentNoteItem {
   responded_by: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface KidMessageItem {
+  id: number;
+  sender_id: number;
+  sender_name: string;
+  sender_avatar: string;
+  recipient_id: number;
+  recipient_name: string;
+  recipient_username: string;
+  recipient_avatar: string;
+  category: KidMessageCategory;
+  message: string;
+  due_date: string | null;
+  status: NoteStatus;
+  kid_reply: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const KID_MESSAGE_CATEGORIES: {
+  id: KidMessageCategory;
+  label: string;
+  emoji: string;
+}[] = [
+  { id: "note", label: "Note", emoji: "💌" },
+  { id: "reminder", label: "Reminder", emoji: "⏰" },
+  { id: "chore", label: "Task / Chore", emoji: "🧹" },
+  { id: "praise", label: "Shoutout", emoji: "🌟" },
+];
+
+export function getKidMessageCategoryMeta(cat: string) {
+  return (
+    KID_MESSAGE_CATEGORIES.find((c) => c.id === cat) ||
+    KID_MESSAGE_CATEGORIES[0]
+  );
+}
+
+export function mapKidMessageRow(row: Record<string, unknown>): KidMessageItem {
+  const rawCat = String(row.category || "note");
+  const category: KidMessageCategory =
+    rawCat === "reminder" || rawCat === "chore" || rawCat === "praise"
+      ? rawCat
+      : "note";
+  const rawStatus = String(row.status || "sent");
+  const status: NoteStatus =
+    rawStatus === "seen" || rawStatus === "done" ? rawStatus : "sent";
+
+  return {
+    id: Number(row.id),
+    sender_id: Number(row.sender_id),
+    sender_name: String(row.sender_name || ""),
+    sender_avatar: String(row.sender_avatar || "✨"),
+    recipient_id: Number(row.recipient_id),
+    recipient_name: String(row.recipient_name || ""),
+    recipient_username: String(row.recipient_username || ""),
+    recipient_avatar: String(row.recipient_avatar || "✨"),
+    category,
+    message: String(row.message || ""),
+    due_date: row.due_date ? String(row.due_date) : null,
+    status,
+    kid_reply: row.kid_reply ? String(row.kid_reply) : null,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  };
 }
 
 export const NOTE_CATEGORIES: {

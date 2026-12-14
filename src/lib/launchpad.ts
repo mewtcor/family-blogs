@@ -38,6 +38,22 @@ export const DEFAULT_LAUNCHPAD_TOOLS: LaunchpadTool[] = [
   },
 ];
 
+export const KID_LAUNCHPAD_TOOLS: Record<string, LaunchpadTool[]> = {
+  gaile: [
+    {
+      id: "koobits",
+      label: "KooBits",
+      url: "https://www.koobits.com/",
+      icon: "🧮",
+    },
+  ],
+};
+
+export function getKidLaunchpadTools(username: string): LaunchpadTool[] {
+  const key = username.trim().toLowerCase();
+  return KID_LAUNCHPAD_TOOLS[key] || [];
+}
+
 export const SHORTCUT_EMOJIS = [
   "🌐",
   "🎧",
