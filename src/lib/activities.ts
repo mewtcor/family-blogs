@@ -17,18 +17,18 @@ export interface PrintableActivity {
 
 export const PRINTABLE_ACTIVITIES: PrintableActivity[] = [
   {
-    slug: "trapped-in-a-roblox-server",
+    slug: "bikini-bottom-biome",
     username: "nash",
-    title: "Trapped in a Roblox Server!",
+    title: "Bikini Bottom Biome!",
     launchpadLabel: "Math Mission",
-    subtitle: "Phineas & Ferb × Roblox Crossover",
-    emoji: "🎮",
+    subtitle: "Minecraft × SpongeBob Crossover",
+    emoji: "🍔",
     badge: "Printable Math Mission · 4 Stages",
     description:
-      "Dr. Doofenshmirtz zapped Phineas, Ferb, and Agent P into a glitched Roblox Christmas server! Beat all 4 math stages to collect the 4-digit Escape Code.",
-    filePath: "nash/trapped-in-a-roblox-server.html",
+      "Plankton stole the Krabby Patty Secret Formula and hid it in a Minecraft Ocean Monument! Beat all 4 math stages to collect the 4-digit Formula Code.",
+    filePath: "nash/bikini-bottom-biome.html",
     hasParentAnswerKey: true,
-    createdAt: "2026-12-15",
+    createdAt: "2026-12-16",
   },
 ];
 
