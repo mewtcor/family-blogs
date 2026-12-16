@@ -5,6 +5,11 @@ import { getDb, getSettings } from "@/lib/db";
 import { getTheme } from "@/lib/themes";
 import AppShell from "@/components/AppShell";
 import PostComposer from "@/components/PostComposer";
+import {
+  getKidWifiStatus,
+  getLocalDateString,
+  getTollgateConnection,
+} from "@/lib/wifi-pass";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +52,23 @@ export default async function EditPostPage({
       .all(Number(post.author_id)) as { series_name: string }[]
   ).map((r) => r.series_name);
 
+  let wifiGoal = undefined;
+  if (user.role === "author" && Number(post.author_id) === user.id) {
+    const { timezone } = getTollgateConnection();
+    const today = getLocalDateString(timezone);
+    const createdDate = getLocalDateString(timezone, new Date(String(post.created_at)));
+    if (createdDate === today) {
+      const wifiStatus = getKidWifiStatus(user.id);
+      wifiGoal = {
+        enabled: wifiStatus.enabled,
+        min_words: wifiStatus.min_words,
+        require_approval: wifiStatus.require_approval,
+        already_unlocked:
+          wifiStatus.status === "unlocked" || wifiStatus.status === "free",
+      };
+    }
+  }
+
   return (
     <AppShell user={user} siteName={settings.site_name || "Our Family Space"}>
       <div className="mb-6 max-w-4xl mx-auto">
@@ -56,6 +78,7 @@ export default async function EditPostPage({
         theme={theme}
         penName={user.pen_name}
         existingSeries={existingSeries}
+        wifiGoal={wifiGoal}
         existing={{
           id: Number(post.id),
           title: String(post.title),

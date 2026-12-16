@@ -11,6 +11,8 @@ import {
   Loader2,
   X,
   RotateCcw,
+  Wifi,
+  CheckCircle2,
 } from "lucide-react";
 import RichEditor from "./RichEditor";
 import {
@@ -18,6 +20,13 @@ import {
   POST_TEMPLATES,
   type ThemeConfig,
 } from "@/lib/themes";
+
+export interface ComposerWifiGoal {
+  enabled: boolean;
+  min_words: number;
+  require_approval: boolean;
+  already_unlocked: boolean;
+}
 
 interface ExistingPost {
   id: number;
@@ -39,11 +48,13 @@ export default function PostComposer({
   theme,
   penName,
   existingSeries = [],
+  wifiGoal,
 }: {
   existing?: ExistingPost;
   theme: ThemeConfig;
   penName: string;
   existingSeries?: string[];
+  wifiGoal?: ComposerWifiGoal;
 }) {
   const router = useRouter();
   const coverInputRef = useRef<HTMLInputElement | null>(null);
@@ -216,6 +227,14 @@ export default function PostComposer({
         }
       }
       const id = existing ? existing.id : data.post.id;
+      const wp = data.wifi_pass;
+      if (wp && wp.applicable) {
+        if (wp.status === "unlocked" || wp.status === "pending") {
+          alert(wp.message || "Wi-Fi Pass updated!");
+        } else if (wp.status === "needs_more" && wp.message) {
+          alert(`Post saved! Note: ${wp.message}`);
+        }
+      }
       router.push(`/post/${id}`);
       router.refresh();
     } finally {
@@ -237,8 +256,65 @@ export default function PostComposer({
     ? "w-full rounded-xl bg-slate-900/80 border border-slate-700 px-3.5 py-2.5 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400"
     : "w-full rounded-xl bg-white border border-slate-300 px-3.5 py-2.5 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400";
 
+  const liveWordCount = React.useMemo(() => {
+    const plain = html
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const m = plain.match(/[a-zA-Z0-9''-]+/g);
+    return m ? m.length : 0;
+  }, [html]);
+
+  const showWifiGoal = Boolean(wifiGoal?.enabled && !wifiGoal.already_unlocked);
+  const wifiPct = showWifiGoal
+    ? Math.min(100, Math.round((liveWordCount / Math.max(1, wifiGoal!.min_words)) * 100))
+    : 0;
+  const wifiReady = showWifiGoal && liveWordCount >= wifiGoal!.min_words;
+
   return (
     <form onSubmit={handleSave} className="space-y-6 max-w-4xl mx-auto">
+      {/* Live Wi-Fi Pass Progress Bar */}
+      {showWifiGoal && (
+        <div
+          className={`rounded-2xl border px-4 py-3 text-sm transition ${
+            wifiReady
+              ? "bg-emerald-500/15 border-emerald-400/50"
+              : "bg-indigo-500/10 border-indigo-400/40"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div className="font-extrabold flex items-center gap-1.5">
+              {wifiReady ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              ) : (
+                <Wifi className="w-4 h-4 text-indigo-500" />
+              )}
+              <span>
+                {wifiReady
+                  ? wifiGoal!.require_approval
+                    ? "Goal reached! Publish to send for Mom & Dad's Wi-Fi approval!"
+                    : "Goal reached! Publish to unlock today's Wi-Fi! 🎉"
+                  : `Today's Internet Pass: write ${wifiGoal!.min_words - liveWordCount} more ${
+                      wifiGoal!.min_words - liveWordCount === 1 ? "word" : "words"
+                    } to unlock Wi-Fi`}
+              </span>
+            </div>
+            <span className="text-xs font-extrabold tabular-nums">
+              {liveWordCount} / {wifiGoal!.min_words} words
+            </span>
+          </div>
+          <div className="w-full h-2 rounded-full bg-black/10 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-300 ${
+                wifiReady ? "bg-emerald-500" : "bg-indigo-500"
+              }`}
+              style={{ width: `${wifiPct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Unsaved Draft Restore Banner */}
       {pendingDraft && (
         <div className="rounded-2xl bg-amber-500/15 border border-amber-400/40 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-sm">

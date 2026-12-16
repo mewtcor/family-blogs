@@ -156,6 +156,20 @@ function initSchema(db: SqliteDb) {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS wifi_passes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      pass_date TEXT NOT NULL,
+      status TEXT NOT NULL CHECK(status IN ('pending', 'unlocked', 'revoked', 'free')),
+      post_id INTEGER REFERENCES posts(id) ON DELETE SET NULL,
+      word_count INTEGER NOT NULL DEFAULT 0,
+      unlocked_by TEXT NOT NULL DEFAULT 'auto',
+      note TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      UNIQUE(user_id, pass_date)
+    );
   `);
 
   const defaultSettings: Record<string, string> = {
@@ -166,6 +180,10 @@ function initSchema(db: SqliteDb) {
     launchpad_tools_json: JSON.stringify(DEFAULT_LAUNCHPAD_TOOLS),
     abs_base_url: "",
     parent_notify_webhook: "",
+    tollgate_url: "http://192.168.4.20:8790",
+    tollgate_password: "",
+    wifi_pass_timezone: "Pacific/Auckland",
+    wifi_pass_config_json: "{}",
   };
 
   const upsertSetting = db.prepare(

@@ -27,6 +27,8 @@ import {
 } from "@/lib/space-widgets";
 import AppShell from "@/components/AppShell";
 import ActivitiesCard from "@/components/ActivitiesCard";
+import WifiPassBanner from "@/components/WifiPassBanner";
+import { getKidWifiStatus } from "@/lib/wifi-pass";
 import UserAvatar from "@/components/UserAvatar";
 import BucketListWidget from "@/components/BucketListWidget";
 import CountdownWidget from "@/components/CountdownWidget";
@@ -157,6 +159,7 @@ export default async function UserBlogPage({
   const isOwner = viewer.id === owner.id;
   const isParent = viewer.role === "admin" || viewer.role === "reader";
   const activities = getActivitiesForUser(owner.username);
+  const wifiPassStatus = owner.role === "author" ? getKidWifiStatus(owner.id) : null;
   const allFamilyTools = parseLaunchpadTools(settings.launchpad_tools_json);
   const kidExtraTools = getKidLaunchpadTools(owner.username);
   const activityLaunchpadTools: LaunchpadTool[] = activities.map((act) => ({
@@ -535,6 +538,13 @@ export default async function UserBlogPage({
         <div
           className={`lg:col-span-8 min-w-0 ${sidebarOnLeft ? "lg:order-2" : "lg:order-1"}`}
         >
+          {wifiPassStatus && (
+            <WifiPassBanner
+              status={wifiPassStatus}
+              isOwner={isOwner}
+              theme={theme}
+            />
+          )}
           <ActivitiesCard
             activities={activities}
             ownerUsername={owner.username}

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { handlePostPublishedForWifiPass } from "@/lib/wifi-pass";
 
 function slugify(title: string): string {
   const base = title
@@ -146,9 +147,25 @@ export async function POST(req: Request) {
       now
     );
 
+  const createdId = Number(info.lastInsertRowid);
   const created = db
     .prepare("SELECT * FROM posts WHERE id = ?")
-    .get(Number(info.lastInsertRowid));
+    .get(createdId);
 
-  return NextResponse.json({ post: created }, { status: 201 });
+  let wifi_pass = null;
+  if (user.role === "author") {
+    try {
+      wifi_pass = await handlePostPublishedForWifiPass(
+        user.id,
+        user.display_name,
+        createdId,
+        title,
+        content_html
+      );
+    } catch {
+      // Never block saving a post if Tollgate fails
+    }
+  }
+
+  return NextResponse.json({ post: created, wifi_pass }, { status: 201 });
 }

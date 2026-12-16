@@ -15,7 +15,9 @@ export async function GET() {
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
-  return NextResponse.json({ settings: getSettings() });
+  const s = { ...getSettings() };
+  delete s.tollgate_password;
+  return NextResponse.json({ settings: s });
 }
 
 export async function PATCH(req: Request) {
@@ -60,5 +62,7 @@ export async function PATCH(req: Request) {
     }
   }
 
-  return NextResponse.json({ settings: getSettings() });
+  const s = { ...getSettings() };
+  delete s.tollgate_password;
+  return NextResponse.json({ settings: s });
 }

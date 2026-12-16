@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import {
+  getLocalDateString,
+  getTollgateConnection,
+  handlePostPublishedForWifiPass,
+} from "@/lib/wifi-pass";
 
 function makeExcerpt(html: string): string {
   return html
@@ -179,7 +184,31 @@ export async function PATCH(
   );
 
   const updated = db.prepare("SELECT * FROM posts WHERE id = ?").get(postId);
-  return NextResponse.json({ post: updated });
+
+  let wifi_pass = null;
+  if (user.role === "author" && Number(existing.author_id) === user.id) {
+    try {
+      const { timezone } = getTollgateConnection();
+      const today = getLocalDateString(timezone);
+      const createdDate = getLocalDateString(
+        timezone,
+        new Date(String(existing.created_at))
+      );
+      if (createdDate === today) {
+        wifi_pass = await handlePostPublishedForWifiPass(
+          user.id,
+          user.display_name,
+          postId,
+          title,
+          content_html
+        );
+      }
+    } catch {
+      // Never block saving a post if Tollgate fails
+    }
+  }
+
+  return NextResponse.json({ post: updated, wifi_pass });
 }
 
 export async function DELETE(

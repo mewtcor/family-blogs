@@ -12,7 +12,9 @@ export default async function AdminPage() {
   if (!user || user.role !== "admin") redirect("/");
 
   const db = getDb();
-  const settings = getSettings();
+  const rawSettings = getSettings();
+  const settings = { ...rawSettings };
+  delete settings.tollgate_password;
 
   const posts = db
     .prepare(

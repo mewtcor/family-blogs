@@ -5,6 +5,7 @@ import { getDb, getSettings } from "@/lib/db";
 import { getTheme } from "@/lib/themes";
 import AppShell from "@/components/AppShell";
 import PostComposer from "@/components/PostComposer";
+import { getKidWifiStatus } from "@/lib/wifi-pass";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,17 @@ export default async function WritePage() {
       .all(user.id) as { series_name: string }[]
   ).map((r) => r.series_name);
 
+  const wifiStatus = user.role === "author" ? getKidWifiStatus(user.id) : null;
+  const wifiGoal = wifiStatus
+    ? {
+        enabled: wifiStatus.enabled,
+        min_words: wifiStatus.min_words,
+        require_approval: wifiStatus.require_approval,
+        already_unlocked:
+          wifiStatus.status === "unlocked" || wifiStatus.status === "free",
+      }
+    : undefined;
+
   return (
     <AppShell user={user} siteName={settings.site_name || "Our Family Space"}>
       <div className="mb-6 max-w-4xl mx-auto">
@@ -39,6 +51,7 @@ export default async function WritePage() {
         theme={theme}
         penName={user.pen_name}
         existingSeries={existingSeries}
+        wifiGoal={wifiGoal}
       />
     </AppShell>
   );

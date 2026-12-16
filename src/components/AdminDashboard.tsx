@@ -19,8 +19,10 @@ import {
   Plus,
   Trash2,
   Headphones,
+  Wifi,
 } from "lucide-react";
 import { parseLaunchpadTools, type LaunchpadTool } from "@/lib/launchpad";
+import WifiPassAdminTab from "./WifiPassAdminTab";
 
 interface AdminPost {
   id: number;
@@ -59,7 +61,8 @@ export default function AdminDashboard({
   initialSettings: Record<string, string>;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"queue" | "all" | "launchpad" | "settings">("queue");
+  const [tab, setTab] = useState<"queue" | "all" | "launchpad" | "wifi" | "settings">("queue");
+  const [wifiPendingCount, setWifiPendingCount] = useState(0);
   const [authorFilter, setAuthorFilter] = useState("all");
 
   // Launchpad state
@@ -331,6 +334,22 @@ export default function AdminDashboard({
           }`}
         >
           <Rocket className="w-4 h-4" /> Kids&apos; Launchpad
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("wifi")}
+          className={`px-4 py-2 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 ${
+            tab === "wifi"
+              ? "bg-indigo-600 text-white"
+              : "bg-white border border-stone-200 text-stone-700 hover:bg-stone-50"
+          }`}
+        >
+          <Wifi className="w-4 h-4" /> Wi-Fi Pass
+          {wifiPendingCount > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950">
+              {wifiPendingCount}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -934,6 +953,11 @@ export default function AdminDashboard({
             ))}
           </div>
         </div>
+      )}
+
+      {/* Tab: Wi-Fi Pass */}
+      {tab === "wifi" && (
+        <WifiPassAdminTab onPendingCountChange={setWifiPendingCount} />
       )}
 
       {/* Live Preview Modal for Exported Anonymous Static Site */}
