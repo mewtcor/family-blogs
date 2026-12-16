@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -97,6 +97,9 @@ export default function BlogBrowser({
   const [selectedMood, setSelectedMood] = useState<string>("");
   const [selectedSeries, setSelectedSeries] = useState<string>("");
   const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const [page, setPage] = useState(1);
+  const entriesTopRef = useRef<HTMLDivElement | null>(null);
+  const ENTRIES_PER_PAGE = 6;
 
   // Calendar state
   const now = new Date();
@@ -162,6 +165,21 @@ export default function BlogBrowser({
         return b.created_at.localeCompare(a.created_at);
       });
   }, [posts, query, selectedTag, selectedMood, selectedSeries]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, selectedTag, selectedMood, selectedSeries]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ENTRIES_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pageStart = (safePage - 1) * ENTRIES_PER_PAGE;
+  const paginated = filtered.slice(pageStart, pageStart + ENTRIES_PER_PAGE);
+
+  function goToPage(next: number) {
+    const clamped = Math.max(1, Math.min(totalPages, next));
+    setPage(clamped);
+    entriesTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   // Calendar entries map by YYYY-MM-DD
   const postsByDay = useMemo(() => {
@@ -468,30 +486,110 @@ export default function BlogBrowser({
               </button>
             </div>
           ) : (
-            <div
-              className={
-                layout === "grid"
-                  ? "grid grid-cols-1 md:grid-cols-2 gap-4"
-                  : "space-y-4"
-              }
-            >
-              {filtered.map((p) => (
-                <PostCard
-                  key={p.id}
-                  post={p}
-                  theme={theme}
-                  showAuthor={false}
-                  layout={layout}
-                  canPin={isOwner}
-                  onTogglePin={handleTogglePin}
-                  onTagClick={(t) =>
-                    setSelectedTag(selectedTag === t ? null : t)
-                  }
-                  onSeriesClick={(s) =>
-                    setSelectedSeries(selectedSeries === s ? "" : s)
-                  }
-                />
-              ))}
+            <div ref={entriesTopRef} className="space-y-5">
+              <div
+                className={
+                  layout === "grid"
+                    ? "grid grid-cols-1 md:grid-cols-2 gap-4"
+                    : "space-y-4"
+                }
+              >
+                {paginated.map((p) => (
+                  <PostCard
+                    key={p.id}
+                    post={p}
+                    theme={theme}
+                    showAuthor={false}
+                    layout={layout}
+                    canPin={isOwner}
+                    onTogglePin={handleTogglePin}
+                    onTagClick={(t) =>
+                      setSelectedTag(selectedTag === t ? null : t)
+                    }
+                    onSeriesClick={(s) =>
+                      setSelectedSeries(selectedSeries === s ? "" : s)
+                    }
+                  />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <nav
+                  aria-label="Entries pagination"
+                  className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-3 ${theme.cardBg} ${theme.cardBorder}`}
+                >
+                  <span className={`text-xs font-semibold ${theme.textMuted}`}>
+                    Showing {pageStart + 1}–{Math.min(pageStart + ENTRIES_PER_PAGE, filtered.length)} of{" "}
+                    {filtered.length} entries
+                  </span>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => goToPage(safePage - 1)}
+                      disabled={safePage <= 1}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                        theme.isDark
+                          ? "bg-slate-800 hover:bg-slate-700 text-slate-100"
+                          : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                      }`}
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" /> Newer
+                    </button>
+
+                    {Array.from({ length: totalPages }, (_, i) => i + 1)
+                      .filter(
+                        (n) =>
+                          n === 1 ||
+                          n === totalPages ||
+                          Math.abs(n - safePage) <= 1
+                      )
+                      .reduce<(number | "ellipsis")[]>((acc, n, idx, arr) => {
+                        if (idx > 0 && n - arr[idx - 1] > 1) acc.push("ellipsis");
+                        acc.push(n);
+                        return acc;
+                      }, [])
+                      .map((item, idx) =>
+                        item === "ellipsis" ? (
+                          <span
+                            key={`e-${idx}`}
+                            className={`px-1.5 text-xs font-bold ${theme.textMuted}`}
+                          >
+                            …
+                          </span>
+                        ) : (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => goToPage(item)}
+                            className={`min-w-[32px] h-8 px-2 rounded-xl text-xs font-extrabold transition ${
+                              item === safePage
+                                ? `${theme.accentBg} text-white shadow-sm`
+                                : theme.isDark
+                                ? "bg-slate-800/80 hover:bg-slate-700 text-slate-200"
+                                : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                            }`}
+                          >
+                            {item}
+                          </button>
+                        )
+                      )}
+
+                    <button
+                      type="button"
+                      onClick={() => goToPage(safePage + 1)}
+                      disabled={safePage >= totalPages}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed ${
+                        theme.isDark
+                          ? "bg-slate-800 hover:bg-slate-700 text-slate-100"
+                          : "bg-slate-100 hover:bg-slate-200 text-slate-800"
+                      }`}
+                    >
+                      Older <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </nav>
+              )}
             </div>
           )}
         </div>
