@@ -428,21 +428,35 @@ export async function fetchTollgateDevices(): Promise<TollgateDevice[]> {
       return (a.nickname || a.name).localeCompare(b.nickname || b.name);
     });
 
-  // Resolve IPv4 from Linux /proc/net/arp (works directly because container uses host networking)
+  // Resolve IPv4: trust Tollgate's IPv4 first; only fall back to /proc/net/arp or cached IPv4 when Tollgate has IPv6/empty
   const arpIpv4 = readArpIpv4ByMac();
   const knownIps = getKnownDeviceIps();
   let changed = false;
   for (const d of devices) {
-    const isIpv4 = /^\d+\.\d+\.\d+\.\d+$/.test(d.ip);
-    const fromArp = arpIpv4.get(d.mac);
-    if (fromArp) {
-      d.ip = fromArp;
-    } else if (!isIpv4 && knownIps[d.mac] && /^\d+\.\d+\.\d+\.\d+$/.test(knownIps[d.mac])) {
-      d.ip = knownIps[d.mac];
+    const tollgateIsIpv4 = /^\d+\.\d+\.\d+\.\d+$/.test(d.ip);
+    const fromArp = arpIpv4.get(d.mac) || [];
+    const cached = knownIps[d.mac] || [];
+
+    if (!tollgateIsIpv4) {
+      if (fromArp.length > 0) {
+        d.ip = fromArp[0];
+      } else if (cached.length > 0) {
+        d.ip = cached[0];
+      }
     }
 
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(d.ip) && knownIps[d.mac] !== d.ip) {
-      knownIps[d.mac] = d.ip;
+    // Track all IPv4 addresses seen for this MAC (most recent first, max 4)
+    const combined: string[] = [];
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(d.ip)) combined.push(d.ip);
+    for (const ip of fromArp) {
+      if (!combined.includes(ip)) combined.push(ip);
+    }
+    for (const ip of cached) {
+      if (!combined.includes(ip)) combined.push(ip);
+    }
+    const trimmed = combined.slice(0, 4);
+    if (JSON.stringify(trimmed) !== JSON.stringify(cached)) {
+      knownIps[d.mac] = trimmed;
       changed = true;
     }
   }
@@ -453,8 +467,8 @@ export async function fetchTollgateDevices(): Promise<TollgateDevice[]> {
   return devices;
 }
 
-function readArpIpv4ByMac(): Map<string, string> {
-  const map = new Map<string, string>();
+function readArpIpv4ByMac(): Map<string, string[]> {
+  const map = new Map<string, string[]>();
   try {
     const raw = fs.readFileSync("/proc/net/arp", "utf8");
     const lines = raw.split(/\r?\n/).slice(1);
@@ -466,7 +480,9 @@ function readArpIpv4ByMac(): Map<string, string> {
       const mac = parts[3].toLowerCase();
       if (flags === "0x0" || mac === "00:00:00:00:00:00") continue;
       if (/^\d+\.\d+\.\d+\.\d+$/.test(ip) && MAC_REGEX.test(mac)) {
-        map.set(mac, ip);
+        const arr = map.get(mac) || [];
+        if (!arr.includes(ip)) arr.push(ip);
+        map.set(mac, arr);
       }
     }
   } catch {
@@ -475,12 +491,20 @@ function readArpIpv4ByMac(): Map<string, string> {
   return map;
 }
 
-function getKnownDeviceIps(): Record<string, string> {
+function getKnownDeviceIps(): Record<string, string[]> {
   const settings = getSettings();
   try {
     const parsed = JSON.parse(settings.wifi_pass_known_ips_json || "{}");
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return parsed as Record<string, string>;
+      const out: Record<string, string[]> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        if (Array.isArray(v)) {
+          out[k] = v.filter((x): x is string => typeof x === "string" && /^\d+\.\d+\.\d+\.\d+$/.test(x));
+        } else if (typeof v === "string" && /^\d+\.\d+\.\d+\.\d+$/.test(v)) {
+          out[k] = [v];
+        }
+      }
+      return out;
     }
   } catch {
     // ignore
@@ -757,14 +781,30 @@ export async function setKidDevicesLocked(
   }
 
   const targets: Array<{ ip: string; label: string }> = [];
+  const seenIps = new Set<string>();
   const missingIps: string[] = [];
   const pausedMacs: string[] = [];
+  const knownIps = getKnownDeviceIps();
 
   for (const mac of macs) {
     const dev = devices.find((d) => d.mac === mac);
     if (dev?.paused) pausedMacs.push(mac);
-    if (dev?.ip) {
-      targets.push({ ip: dev.ip, label: `${kidLabel} (${dev.nickname || dev.name})` });
+    const label = `${kidLabel} (${dev?.nickname || dev?.name || mac})`;
+    const candidateIps = new Set<string>();
+    if (dev?.ip) candidateIps.add(dev.ip);
+    // On unlock, also unlock every previously known IP for this MAC so stale DHCP leases never stay stuck
+    if (!locked) {
+      for (const oldIp of knownIps[mac] || []) {
+        candidateIps.add(oldIp);
+      }
+    }
+    if (candidateIps.size > 0) {
+      for (const ip of candidateIps) {
+        if (!seenIps.has(ip)) {
+          seenIps.add(ip);
+          targets.push({ ip, label });
+        }
+      }
     } else {
       missingIps.push(dev?.nickname || dev?.name || mac);
     }
