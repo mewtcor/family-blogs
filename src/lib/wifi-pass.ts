@@ -404,7 +404,7 @@ export async function fetchTollgateDevices(): Promise<TollgateDevice[]> {
     }
   }
 
-  return (Array.isArray(devicesRaw) ? devicesRaw : [])
+  const devices = (Array.isArray(devicesRaw) ? devicesRaw : [])
     .map((d) => {
       const mac = String(d.mac || "").toLowerCase();
       const name = String(d.name || mac);
@@ -426,6 +426,36 @@ export async function fetchTollgateDevices(): Promise<TollgateDevice[]> {
       if (a.connected !== b.connected) return a.connected ? -1 : 1;
       return (a.nickname || a.name).localeCompare(b.nickname || b.name);
     });
+
+  // Cache last known IP per MAC so offline devices can still be locked in Pi-hole
+  const knownIps = getKnownDeviceIps();
+  let changed = false;
+  for (const d of devices) {
+    if (d.ip && knownIps[d.mac] !== d.ip) {
+      knownIps[d.mac] = d.ip;
+      changed = true;
+    } else if (!d.ip && knownIps[d.mac]) {
+      d.ip = knownIps[d.mac];
+    }
+  }
+  if (changed) {
+    setSetting("wifi_pass_known_ips_json", JSON.stringify(knownIps));
+  }
+
+  return devices;
+}
+
+function getKnownDeviceIps(): Record<string, string> {
+  const settings = getSettings();
+  try {
+    const parsed = JSON.parse(settings.wifi_pass_known_ips_json || "{}");
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
 }
 
 export async function setTollgateDevicesPaused(

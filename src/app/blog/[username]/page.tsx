@@ -414,6 +414,15 @@ export default async function UserBlogPage({
       overrideAvatarEmoji={owner.avatar_emoji}
       overrideAvatarFrame={owner.avatar_frame}
     >
+      {/* Wi-Fi Pass Banner (Very top of Space so locked state is unmistakable) */}
+      {wifiPassStatus && (
+        <WifiPassBanner
+          status={wifiPassStatus}
+          isOwner={isOwner}
+          theme={theme}
+        />
+      )}
+
       {/* Personal Banner (Custom Image or Theme Gradient) */}
       <section
         className={`relative rounded-3xl overflow-hidden p-7 sm:p-9 text-white shadow-xl mb-6 ${
@@ -538,13 +547,6 @@ export default async function UserBlogPage({
         <div
           className={`lg:col-span-8 min-w-0 ${sidebarOnLeft ? "lg:order-2" : "lg:order-1"}`}
         >
-          {wifiPassStatus && (
-            <WifiPassBanner
-              status={wifiPassStatus}
-              isOwner={isOwner}
-              theme={theme}
-            />
-          )}
           <ActivitiesCard
             activities={activities}
             ownerUsername={owner.username}
