@@ -3,10 +3,11 @@ services:
     build: .
     container_name: family-blogs
     restart: unless-stopped
-    ports:
-      - "3080:3000"
+    network_mode: host
     environment:
       - NODE_ENV=production
+      - PORT=3080
+      - HOSTNAME=0.0.0.0
       - DATA_DIR=/app/data
       - EXPORT_DIR=/app/public-export
     volumes:
