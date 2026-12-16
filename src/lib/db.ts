@@ -182,6 +182,9 @@ function initSchema(db: SqliteDb) {
     parent_notify_webhook: "",
     tollgate_url: "http://192.168.4.20:8790",
     tollgate_password: "",
+    pihole_url: "http://192.168.4.20:8080",
+    pihole_password: "",
+    wifi_pass_lock_mode: "pihole",
     wifi_pass_timezone: "Pacific/Auckland",
     wifi_pass_config_json: "{}",
   };

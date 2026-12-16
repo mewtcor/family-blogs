@@ -8,6 +8,7 @@ import {
   getTollgateConnection,
   saveKidWifiConfig,
   saveTollgateConnection,
+  testPiholeAndGetLockedIps,
   type TollgateDevice,
 } from "@/lib/wifi-pass";
 
@@ -60,6 +61,9 @@ function buildAdminPayload() {
     connection: {
       tollgate_url: conn.url,
       has_tollgate_password: Boolean(conn.password),
+      pihole_url: conn.pihole_url,
+      has_pihole_password: Boolean(conn.pihole_password),
+      wifi_pass_lock_mode: conn.lock_mode,
       wifi_pass_timezone: conn.timezone,
     },
     kids,
@@ -78,18 +82,32 @@ export async function GET(req: Request) {
 
   let devices: TollgateDevice[] = [];
   let tollgateError: string | null = null;
+  let piholeLockedIps: string[] = [];
+  let piholeError: string | null = null;
+  const payload = buildAdminPayload();
+
   if (wantDevices) {
     try {
       devices = await fetchTollgateDevices();
     } catch (err) {
       tollgateError = err instanceof Error ? err.message : String(err);
     }
+    if (payload.connection.wifi_pass_lock_mode === "pihole" && payload.connection.has_pihole_password) {
+      const ph = await testPiholeAndGetLockedIps();
+      if (ph.ok) {
+        piholeLockedIps = ph.lockedIps;
+      } else {
+        piholeError = ph.error || "Could not connect to Pi-hole.";
+      }
+    }
   }
 
   return NextResponse.json({
-    ...buildAdminPayload(),
+    ...payload,
     devices,
     tollgate_error: tollgateError,
+    pihole_locked_ips: piholeLockedIps,
+    pihole_error: piholeError,
   });
 }
 
@@ -104,11 +122,17 @@ export async function PATCH(req: Request) {
   if (
     typeof body.tollgate_url === "string" ||
     typeof body.tollgate_password === "string" ||
+    typeof body.pihole_url === "string" ||
+    typeof body.pihole_password === "string" ||
+    typeof body.wifi_pass_lock_mode === "string" ||
     typeof body.wifi_pass_timezone === "string"
   ) {
     saveTollgateConnection({
       tollgate_url: body.tollgate_url,
       tollgate_password: body.tollgate_password,
+      pihole_url: body.pihole_url,
+      pihole_password: body.pihole_password,
+      wifi_pass_lock_mode: body.wifi_pass_lock_mode,
       wifi_pass_timezone: body.wifi_pass_timezone,
     });
   }

@@ -17,6 +17,7 @@ export async function GET() {
   }
   const s = { ...getSettings() };
   delete s.tollgate_password;
+  delete s.pihole_password;
   return NextResponse.json({ settings: s });
 }
 
@@ -64,5 +65,6 @@ export async function PATCH(req: Request) {
 
   const s = { ...getSettings() };
   delete s.tollgate_password;
+  delete s.pihole_password;
   return NextResponse.json({ settings: s });
 }

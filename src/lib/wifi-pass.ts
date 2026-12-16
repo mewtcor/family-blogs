@@ -9,6 +9,7 @@ export interface KidWifiConfig {
 }
 
 export type WifiPassState = "locked" | "pending" | "unlocked" | "revoked" | "free";
+export type WifiLockMode = "pihole" | "tollgate";
 
 export interface KidWifiStatus {
   enabled: boolean;
@@ -181,6 +182,9 @@ export function evaluatePostQuality(html: string, minWords: number): PostQuality
 export function getTollgateConnection(): {
   url: string;
   password: string;
+  pihole_url: string;
+  pihole_password: string;
+  lock_mode: WifiLockMode;
   timezone: string;
 } {
   const settings = getSettings();
@@ -188,8 +192,14 @@ export function getTollgateConnection(): {
     .trim()
     .replace(/\/+$/, "");
   const password = (settings.tollgate_password || process.env.TOLLGATE_PASSWORD || "").trim();
+  const pihole_url = (settings.pihole_url || process.env.PIHOLE_URL || "http://192.168.4.20:8080")
+    .trim()
+    .replace(/\/+$/, "");
+  const pihole_password = (settings.pihole_password || process.env.PIHOLE_PASSWORD || "").trim();
+  const lock_mode: WifiLockMode =
+    settings.wifi_pass_lock_mode === "tollgate" ? "tollgate" : "pihole";
   const timezone = (settings.wifi_pass_timezone || "Pacific/Auckland").trim() || "Pacific/Auckland";
-  return { url, password, timezone };
+  return { url, password, pihole_url, pihole_password, lock_mode, timezone };
 }
 
 export function getAllKidWifiConfigs(): Record<string, KidWifiConfig> {
@@ -260,6 +270,9 @@ export function saveKidWifiConfig(userId: number, patch: Partial<KidWifiConfig>)
 export function saveTollgateConnection(input: {
   tollgate_url?: string;
   tollgate_password?: string;
+  pihole_url?: string;
+  pihole_password?: string;
+  wifi_pass_lock_mode?: string;
   wifi_pass_timezone?: string;
 }) {
   if (typeof input.tollgate_url === "string") {
@@ -275,6 +288,23 @@ export function saveTollgateConnection(input: {
   }
   if (typeof input.tollgate_password === "string") {
     setSetting("tollgate_password", input.tollgate_password.trim());
+  }
+  if (typeof input.pihole_url === "string") {
+    const trimmed = input.pihole_url.trim();
+    if (!trimmed) {
+      setSetting("pihole_url", "");
+    } else {
+      const valid = sanitizeHttpUrl(trimmed);
+      if (valid) {
+        setSetting("pihole_url", valid.replace(/\/+$/, ""));
+      }
+    }
+  }
+  if (typeof input.pihole_password === "string") {
+    setSetting("pihole_password", input.pihole_password.trim());
+  }
+  if (input.wifi_pass_lock_mode === "pihole" || input.wifi_pass_lock_mode === "tollgate") {
+    setSetting("wifi_pass_lock_mode", input.wifi_pass_lock_mode);
   }
   if (typeof input.wifi_pass_timezone === "string" && input.wifi_pass_timezone.trim()) {
     setSetting("wifi_pass_timezone", input.wifi_pass_timezone.trim().slice(0, 60));
@@ -414,6 +444,288 @@ export async function setTollgateDevicesPaused(
       errors.push(`${mac}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
+  return { ok: errors.length === 0, errors };
+}
+
+const PIHOLE_LOCK_GROUP_NAME = "WifiPassLocked";
+
+async function piholeRequest<T>(
+  path: string,
+  options: { method?: string; sid?: string; body?: unknown } = {}
+): Promise<T> {
+  const { pihole_url } = getTollgateConnection();
+  if (!pihole_url) {
+    throw new Error("Pi-hole URL is not configured.");
+  }
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (options.sid) {
+    headers["X-FTL-SID"] = options.sid;
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(`${pihole_url}/api${path}`, {
+      method: options.method || "GET",
+      headers,
+      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    const text = await res.text();
+    let parsed: unknown = null;
+    try {
+      parsed = text ? JSON.parse(text) : null;
+    } catch {
+      parsed = text;
+    }
+    if (!res.ok) {
+      const errMsg =
+        parsed && typeof parsed === "object" && "error" in parsed
+          ? JSON.stringify((parsed as { error: unknown }).error)
+          : `Pi-hole returned HTTP ${res.status}`;
+      throw new Error(errMsg);
+    }
+    return parsed as T;
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error(`Timed out reaching Pi-hole at ${pihole_url}`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function withPiholeSession<T>(fn: (sid: string) => Promise<T>): Promise<T> {
+  const { pihole_password } = getTollgateConnection();
+  const authRes = await piholeRequest<{
+    session?: { valid?: boolean; sid?: string; message?: string };
+  }>("/auth", {
+    method: "POST",
+    body: { password: pihole_password },
+  });
+  const sid = authRes?.session?.sid;
+  if (!authRes?.session?.valid || !sid) {
+    throw new Error(
+      authRes?.session?.message || "Pi-hole rejected the password (check Pi-hole web password)."
+    );
+  }
+  try {
+    return await fn(sid);
+  } finally {
+    await piholeRequest("/auth", { method: "DELETE", sid }).catch(() => {});
+  }
+}
+
+async function ensurePiholeLockGroup(sid: string): Promise<number> {
+  const groupsRes = await piholeRequest<{
+    groups?: Array<{ id: number; name: string; enabled: boolean }>;
+  }>("/groups", { sid });
+  let group = (groupsRes.groups || []).find((g) => g.name === PIHOLE_LOCK_GROUP_NAME);
+  if (!group) {
+    const created = await piholeRequest<{
+      groups?: Array<{ id: number; name: string; enabled: boolean }>;
+    }>("/groups", {
+      method: "POST",
+      sid,
+      body: {
+        name: PIHOLE_LOCK_GROUP_NAME,
+        comment: "Family Space Wi-Fi Pass: blocks internet DNS until daily post is published",
+        enabled: true,
+      },
+    });
+    group = (created.groups || []).find((g) => g.name === PIHOLE_LOCK_GROUP_NAME);
+  }
+  if (!group) {
+    throw new Error("Could not create WifiPassLocked group in Pi-hole.");
+  }
+
+  // Ensure the wildcard regex deny rule ".*" is assigned to WifiPassLocked
+  const domainsRes = await piholeRequest<{
+    domains?: Array<{ domain: string; groups: number[]; enabled: boolean; comment?: string }>;
+  }>("/domains/deny/regex", { sid });
+  const rule = (domainsRes.domains || []).find((d) => d.domain === ".*");
+  if (!rule) {
+    await piholeRequest("/domains/deny/regex", {
+      method: "POST",
+      sid,
+      body: {
+        domain: ".*",
+        comment: "Wi-Fi Pass: block all internet DNS while locked (LAN IP still works)",
+        groups: [group.id],
+        enabled: true,
+      },
+    });
+  } else if (!rule.groups.includes(group.id) || !rule.enabled) {
+    const nextGroups = Array.from(new Set([...rule.groups, group.id]));
+    await piholeRequest(`/domains/deny/regex/${encodeURIComponent(".*")}`, {
+      method: "PUT",
+      sid,
+      body: {
+        comment: rule.comment || "Wi-Fi Pass: block all internet DNS while locked",
+        groups: nextGroups,
+        enabled: true,
+      },
+    });
+  }
+
+  return group.id;
+}
+
+export async function testPiholeAndGetLockedIps(): Promise<{
+  ok: boolean;
+  lockedIps: string[];
+  error?: string;
+}> {
+  try {
+    const lockedIps = await withPiholeSession(async (sid) => {
+      const groupId = await ensurePiholeLockGroup(sid);
+      const clientsRes = await piholeRequest<{
+        clients?: Array<{ client: string; groups: number[] }>;
+      }>("/clients", { sid });
+      return (clientsRes.clients || [])
+        .filter((c) => Array.isArray(c.groups) && c.groups.includes(groupId))
+        .map((c) => c.client);
+    });
+    return { ok: true, lockedIps };
+  } catch (err) {
+    return {
+      ok: false,
+      lockedIps: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+async function setPiholeClientsLocked(
+  targets: Array<{ ip: string; label: string }>,
+  locked: boolean
+): Promise<{ ok: boolean; errors: string[] }> {
+  if (targets.length === 0) {
+    return { ok: false, errors: ["No IP addresses found for this kid's devices."] };
+  }
+  try {
+    const errors: string[] = [];
+    await withPiholeSession(async (sid) => {
+      const groupId = await ensurePiholeLockGroup(sid);
+      const clientsRes = await piholeRequest<{
+        clients?: Array<{ client: string; comment?: string; groups: number[] }>;
+      }>("/clients", { sid });
+      const existingByIp = new Map(
+        (clientsRes.clients || []).map((c) => [c.client, c])
+      );
+
+      for (const t of targets) {
+        try {
+          const existing = existingByIp.get(t.ip);
+          if (locked) {
+            if (existing) {
+              const nextGroups = Array.from(new Set([...(existing.groups || [0]), groupId]));
+              await piholeRequest(`/clients/${encodeURIComponent(t.ip)}`, {
+                method: "PUT",
+                sid,
+                body: {
+                  comment: existing.comment || t.label,
+                  groups: nextGroups,
+                },
+              });
+            } else {
+              await piholeRequest("/clients", {
+                method: "POST",
+                sid,
+                body: {
+                  client: t.ip,
+                  comment: t.label,
+                  groups: [0, groupId],
+                },
+              });
+            }
+          } else if (existing && existing.groups?.includes(groupId)) {
+            const remaining = existing.groups.filter((g) => g !== groupId);
+            const nextGroups = remaining.length > 0 ? remaining : [0];
+            await piholeRequest(`/clients/${encodeURIComponent(t.ip)}`, {
+              method: "PUT",
+              sid,
+              body: {
+                comment: existing.comment || t.label,
+                groups: nextGroups,
+              },
+            });
+          }
+        } catch (err) {
+          errors.push(`${t.ip}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    });
+    return { ok: errors.length === 0, errors };
+  } catch (err) {
+    return {
+      ok: false,
+      errors: [err instanceof Error ? err.message : String(err)],
+    };
+  }
+}
+
+export async function setKidDevicesLocked(
+  macs: string[],
+  locked: boolean,
+  kidLabel = "Kid device"
+): Promise<{ ok: boolean; errors: string[] }> {
+  if (macs.length === 0) {
+    return { ok: false, errors: ["No devices assigned to this kid yet."] };
+  }
+
+  const { lock_mode } = getTollgateConnection();
+  if (lock_mode === "tollgate") {
+    return setTollgateDevicesPaused(macs, locked);
+  }
+
+  // Pi-hole DNS Lock mode: resolve each MAC -> IP via Tollgate, lock/unlock in Pi-hole,
+  // and make sure the device is NOT eero-paused so LAN http://192.168.4.20:3080 always loads!
+  let devices: TollgateDevice[] = [];
+  try {
+    devices = await fetchTollgateDevices();
+  } catch (err) {
+    return {
+      ok: false,
+      errors: [
+        `Could not look up device IPs from Tollgate: ${err instanceof Error ? err.message : String(err)}`,
+      ],
+    };
+  }
+
+  const targets: Array<{ ip: string; label: string }> = [];
+  const missingIps: string[] = [];
+  const pausedMacs: string[] = [];
+
+  for (const mac of macs) {
+    const dev = devices.find((d) => d.mac === mac);
+    if (dev?.paused) pausedMacs.push(mac);
+    if (dev?.ip) {
+      targets.push({ ip: dev.ip, label: `${kidLabel} (${dev.nickname || dev.name})` });
+    } else {
+      missingIps.push(dev?.nickname || dev?.name || mac);
+    }
+  }
+
+  const errors: string[] = [];
+  if (missingIps.length > 0) {
+    errors.push(`No IP address reported yet for: ${missingIps.join(", ")}`);
+  }
+
+  if (targets.length > 0) {
+    const ph = await setPiholeClientsLocked(targets, locked);
+    if (!ph.ok) errors.push(...ph.errors);
+  }
+
+  // Always ensure devices are unpaused in eero when using Pi-hole mode so LAN blog is reachable
+  if (pausedMacs.length > 0) {
+    const tg = await setTollgateDevicesPaused(pausedMacs, false);
+    if (!tg.ok) errors.push(...tg.errors);
+  }
+
   return { ok: errors.length === 0, errors };
 }
 
@@ -592,7 +904,7 @@ export async function handlePostPublishedForWifiPass(
     };
   }
 
-  const tg = await setTollgateDevicesPaused(cfg.macs, false);
+  const tg = await setKidDevicesLocked(cfg.macs, false, displayName);
   upsertPass({
     userId,
     passDate: current.pass_date,
@@ -600,7 +912,7 @@ export async function handlePostPublishedForWifiPass(
     postId,
     wordCount: quality.wordCount,
     unlockedBy: "auto",
-    note: tg.ok ? null : `Tollgate warning: ${tg.errors.join("; ")}`,
+    note: tg.ok ? null : `Lock warning: ${tg.errors.join("; ")}`,
   });
 
   void pingParentWebhook(
@@ -634,12 +946,9 @@ export async function performParentWifiAction(
     let affected = 0;
     for (const [uidStr, cfg] of Object.entries(allConfigs)) {
       if (!cfg.enabled || cfg.macs.length === 0) continue;
-      const res = await setTollgateDevicesPaused(cfg.macs, true);
+      const res = await setKidDevicesLocked(cfg.macs, true, `Kid #${uidStr}`);
       if (!res.ok) errors.push(...res.errors);
-      // Clear any unlocked state for today? No — only if they haven't earned it or we mark revoked if needed.
-      // Actually lock_all_enabled is for starting the day/trial: pause devices without erasing an earned pass unless revoked.
       affected += cfg.macs.length;
-      void uidStr;
     }
     return { ok: errors.length === 0, errors, affected };
   }
@@ -652,7 +961,7 @@ export async function performParentWifiAction(
   const current = getKidWifiStatus(userId);
 
   if (action === "approve") {
-    const tg = await setTollgateDevicesPaused(cfg.macs, false);
+    const tg = await setKidDevicesLocked(cfg.macs, false);
     upsertPass({
       userId,
       passDate: today,
@@ -660,13 +969,13 @@ export async function performParentWifiAction(
       postId: current.post_id,
       wordCount: current.word_count,
       unlockedBy: "parent",
-      note: note || (tg.ok ? "Approved by parent" : `Tollgate warning: ${tg.errors.join("; ")}`),
+      note: note || (tg.ok ? "Approved by parent" : `Lock warning: ${tg.errors.join("; ")}`),
     });
     return { ok: tg.ok, errors: tg.errors, affected: cfg.macs.length };
   }
 
   if (action === "free_pass") {
-    const tg = await setTollgateDevicesPaused(cfg.macs, false);
+    const tg = await setKidDevicesLocked(cfg.macs, false);
     upsertPass({
       userId,
       passDate: today,
@@ -680,7 +989,7 @@ export async function performParentWifiAction(
   }
 
   if (action === "revoke") {
-    const tg = await setTollgateDevicesPaused(cfg.macs, true);
+    const tg = await setKidDevicesLocked(cfg.macs, true);
     upsertPass({
       userId,
       passDate: today,
@@ -693,8 +1002,7 @@ export async function performParentWifiAction(
     return { ok: tg.ok, errors: tg.errors, affected: cfg.macs.length };
   }
 
-  // lock_now: pause devices and reset to locked (delete today's pass row if none/unlocked? Better: mark revoked or delete row so they can earn it!)
-  const tg = await setTollgateDevicesPaused(cfg.macs, true);
+  const tg = await setKidDevicesLocked(cfg.macs, true);
   const db = getDb();
   db.prepare("DELETE FROM wifi_passes WHERE user_id = ? AND pass_date = ?").run(userId, today);
   return { ok: tg.ok, errors: tg.errors, affected: cfg.macs.length };

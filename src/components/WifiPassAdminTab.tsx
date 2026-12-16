@@ -59,13 +59,19 @@ export default function WifiPassAdminTab({
   const [tollgateUrl, setTollgateUrl] = useState("http://192.168.4.20:8790");
   const [tollgatePassword, setTollgatePassword] = useState("");
   const [hasPassword, setHasPassword] = useState(false);
+  const [piholeUrl, setPiholeUrl] = useState("http://192.168.4.20:8080");
+  const [piholePassword, setPiholePassword] = useState("");
+  const [hasPiholePassword, setHasPiholePassword] = useState(false);
+  const [lockMode, setLockMode] = useState<"pihole" | "tollgate">("pihole");
   const [timezone, setTimezone] = useState("Pacific/Auckland");
   const [connSaved, setConnSaved] = useState(false);
 
   const [kids, setKids] = useState<AdminKidWifiRow[]>([]);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [devices, setDevices] = useState<TollgateDevice[]>([]);
+  const [piholeLockedIps, setPiholeLockedIps] = useState<string[]>([]);
   const [tollgateError, setTollgateError] = useState<string | null>(null);
+  const [piholeError, setPiholeError] = useState<string | null>(null);
   const [actionMsg, setActionMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [manualMacDrafts, setManualMacDrafts] = useState<Record<number, string>>({});
@@ -84,12 +90,17 @@ export default function WifiPassAdminTab({
         const data = await res.json();
         setTollgateUrl(data.connection?.tollgate_url || "http://192.168.4.20:8790");
         setHasPassword(Boolean(data.connection?.has_tollgate_password));
+        setPiholeUrl(data.connection?.pihole_url || "http://192.168.4.20:8080");
+        setHasPiholePassword(Boolean(data.connection?.has_pihole_password));
+        setLockMode(data.connection?.wifi_pass_lock_mode === "tollgate" ? "tollgate" : "pihole");
         setTimezone(data.connection?.wifi_pass_timezone || "Pacific/Auckland");
         setKids(data.kids || []);
         setHistory(data.history || []);
         if (withDevices) {
           setDevices(data.devices || []);
           setTollgateError(data.tollgate_error || null);
+          setPiholeLockedIps(data.pihole_locked_ips || []);
+          setPiholeError(data.pihole_error || null);
         }
         const pendingCount = (data.kids || []).filter(
           (k: AdminKidWifiRow) => k.today?.status === "pending"
@@ -113,10 +124,15 @@ export default function WifiPassAdminTab({
     setActionMsg(null);
     const payload: Record<string, string> = {
       tollgate_url: tollgateUrl,
+      pihole_url: piholeUrl,
+      wifi_pass_lock_mode: lockMode,
       wifi_pass_timezone: timezone,
     };
     if (tollgatePassword.trim()) {
       payload.tollgate_password = tollgatePassword.trim();
+    }
+    if (piholePassword.trim()) {
+      payload.pihole_password = piholePassword.trim();
     }
     const res = await fetch("/api/admin/wifi-pass", {
       method: "PATCH",
@@ -126,6 +142,7 @@ export default function WifiPassAdminTab({
     if (res.ok) {
       setConnSaved(true);
       setTollgatePassword("");
+      setPiholePassword("");
       await loadData(true);
     }
   }
@@ -293,49 +310,149 @@ export default function WifiPassAdminTab({
           </div>
         </div>
 
-        <form onSubmit={saveConnection} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-5">
-            <label className="block text-xs font-bold text-stone-700 mb-1">
-              Tollgate Server URL
-            </label>
-            <input
-              type="url"
-              value={tollgateUrl}
-              onChange={(e) => setTollgateUrl(e.target.value)}
-              placeholder="http://192.168.4.20:8790"
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm font-mono"
-            />
-          </div>
-          <div className="md:col-span-4">
-            <label className="block text-xs font-bold text-stone-700 mb-1">
-              Tollgate Password {hasPassword ? <span className="text-emerald-600">(Saved ✓)</span> : ""}
-            </label>
-            <input
-              type="password"
-              value={tollgatePassword}
-              onChange={(e) => setTollgatePassword(e.target.value)}
-              placeholder={hasPassword ? "Leave blank to keep saved password" : "TOLLGATE_PASSWORD"}
-              className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
-            />
-          </div>
-          <div className="md:col-span-3 flex items-center gap-2">
-            <button
-              type="submit"
-              className="w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm inline-flex items-center justify-center gap-1.5"
+        <form onSubmit={saveConnection} className="space-y-4">
+          {/* Lock Mode Selector */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label
+              className={`rounded-2xl border p-3 cursor-pointer flex items-start gap-2.5 transition ${
+                lockMode === "pihole"
+                  ? "bg-indigo-50 border-indigo-400"
+                  : "bg-stone-50 border-stone-200 hover:bg-stone-100"
+              }`}
             >
-              <Save className="w-4 h-4" /> Save & Test
-            </button>
+              <input
+                type="radio"
+                name="lockMode"
+                checked={lockMode === "pihole"}
+                onChange={() => setLockMode("pihole")}
+                className="mt-1 accent-indigo-600"
+              />
+              <div>
+                <div className="text-xs font-extrabold text-stone-900">
+                  Pi-hole DNS Lock (Recommended)
+                </div>
+                <div className="text-[11px] text-stone-600 mt-0.5">
+                  Blocks all internet websites via Pi-hole while keeping{" "}
+                  <code className="font-mono">http://192.168.4.20:3080</code> reachable on LAN so kids can write their post.
+                </div>
+              </div>
+            </label>
+            <label
+              className={`rounded-2xl border p-3 cursor-pointer flex items-start gap-2.5 transition ${
+                lockMode === "tollgate"
+                  ? "bg-indigo-50 border-indigo-400"
+                  : "bg-stone-50 border-stone-200 hover:bg-stone-100"
+              }`}
+            >
+              <input
+                type="radio"
+                name="lockMode"
+                checked={lockMode === "tollgate"}
+                onChange={() => setLockMode("tollgate")}
+                className="mt-1 accent-indigo-600"
+              />
+              <div>
+                <div className="text-xs font-extrabold text-stone-900">
+                  eero Pause (Full Wi-Fi Cutoff)
+                </div>
+                <div className="text-[11px] text-stone-600 mt-0.5">
+                  Pauses the device in eero completely (note: eero pause also blocks LAN access to this site).
+                </div>
+              </div>
+            </label>
           </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div className="md:col-span-5">
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Tollgate URL (device list &amp; IP lookup)
+              </label>
+              <input
+                type="url"
+                value={tollgateUrl}
+                onChange={(e) => setTollgateUrl(e.target.value)}
+                placeholder="http://192.168.4.20:8790"
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm font-mono"
+              />
+            </div>
+            <div className="md:col-span-4">
+              <label className="block text-xs font-bold text-stone-700 mb-1">
+                Tollgate Password {hasPassword ? <span className="text-emerald-600">(Saved ✓)</span> : ""}
+              </label>
+              <input
+                type="password"
+                value={tollgatePassword}
+                onChange={(e) => setTollgatePassword(e.target.value)}
+                placeholder={hasPassword ? "Leave blank to keep saved password" : "TOLLGATE_PASSWORD"}
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="md:col-span-3" />
+          </div>
+
+          {lockMode === "pihole" && (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div className="md:col-span-5">
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Pi-hole URL
+                </label>
+                <input
+                  type="url"
+                  value={piholeUrl}
+                  onChange={(e) => setPiholeUrl(e.target.value)}
+                  placeholder="http://192.168.4.20:8080"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div className="md:col-span-4">
+                <label className="block text-xs font-bold text-stone-700 mb-1">
+                  Pi-hole Web Password {hasPiholePassword ? <span className="text-emerald-600">(Saved ✓)</span> : ""}
+                </label>
+                <input
+                  type="password"
+                  value={piholePassword}
+                  onChange={(e) => setPiholePassword(e.target.value)}
+                  placeholder={hasPiholePassword ? "Leave blank to keep saved password" : "Pi-hole web password"}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="md:col-span-3">
+                <button
+                  type="submit"
+                  className="w-full px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm inline-flex items-center justify-center gap-1.5"
+                >
+                  <Save className="w-4 h-4" /> Save &amp; Test
+                </button>
+              </div>
+            </div>
+          )}
+
+          {lockMode === "tollgate" && (
+            <div>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm inline-flex items-center justify-center gap-1.5"
+              >
+                <Save className="w-4 h-4" /> Save &amp; Test
+              </button>
+            </div>
+          )}
         </form>
 
-        {connSaved && !tollgateError && (
+        {connSaved && !tollgateError && !piholeError && (
           <p className="text-xs font-bold text-emerald-700 mt-2">
-            ✓ Connected to Tollgate ({devices.length} devices loaded).
+            ✓ Connected! Tollgate loaded {devices.length} devices
+            {lockMode === "pihole" ? ` · Pi-hole WifiPassLocked group ready (${piholeLockedIps.length} locked)` : ""}.
           </p>
         )}
         {tollgateError && (
           <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900">
             <strong>Tollgate not reachable:</strong> {tollgateError}
+          </div>
+        )}
+        {lockMode === "pihole" && piholeError && (
+          <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900">
+            <strong>Pi-hole connection issue:</strong> {piholeError}
           </div>
         )}
         {actionMsg && (
@@ -534,6 +651,7 @@ export default function WifiPassAdminTab({
                   <div className="flex flex-wrap gap-1.5 mb-2.5">
                     {cfg.macs.map((mac) => {
                       const dev = devices.find((d) => d.mac === mac);
+                      const isDnsLocked = Boolean(dev?.ip && piholeLockedIps.includes(dev.ip));
                       return (
                         <span
                           key={mac}
@@ -541,18 +659,36 @@ export default function WifiPassAdminTab({
                         >
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              dev?.paused
+                              dev?.paused || isDnsLocked
                                 ? "bg-rose-500"
                                 : dev?.connected
                                 ? "bg-emerald-500"
                                 : "bg-stone-400"
                             }`}
-                            title={dev?.paused ? "Paused" : dev?.connected ? "Online" : "Offline"}
+                            title={
+                              isDnsLocked
+                                ? "DNS Locked in Pi-hole"
+                                : dev?.paused
+                                ? "Paused in eero"
+                                : dev?.connected
+                                ? "Online"
+                                : "Offline"
+                            }
                           />
                           <span>{dev?.nickname || dev?.name || mac}</span>
+                          {dev?.ip && (
+                            <span className="text-[10px] font-mono text-indigo-500">
+                              {dev.ip}
+                            </span>
+                          )}
+                          {isDnsLocked && (
+                            <span className="text-[10px] uppercase tracking-wider text-purple-700 font-extrabold">
+                              DNS Locked
+                            </span>
+                          )}
                           {dev?.paused && (
                             <span className="text-[10px] uppercase tracking-wider text-rose-600 font-extrabold">
-                              Paused
+                              eero Paused
                             </span>
                           )}
                           <button

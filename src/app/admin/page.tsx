@@ -15,6 +15,7 @@ export default async function AdminPage() {
   const rawSettings = getSettings();
   const settings = { ...rawSettings };
   delete settings.tollgate_password;
+  delete settings.pihole_password;
 
   const posts = db
     .prepare(
