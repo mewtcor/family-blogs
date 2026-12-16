@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { getDb, getSettings, setSetting } from "./db";
 import { sanitizeHttpUrl } from "./launchpad";
 
@@ -427,15 +428,22 @@ export async function fetchTollgateDevices(): Promise<TollgateDevice[]> {
       return (a.nickname || a.name).localeCompare(b.nickname || b.name);
     });
 
-  // Cache last known IP per MAC so offline devices can still be locked in Pi-hole
+  // Resolve IPv4 from Linux /proc/net/arp (works directly because container uses host networking)
+  const arpIpv4 = readArpIpv4ByMac();
   const knownIps = getKnownDeviceIps();
   let changed = false;
   for (const d of devices) {
-    if (d.ip && knownIps[d.mac] !== d.ip) {
+    const isIpv4 = /^\d+\.\d+\.\d+\.\d+$/.test(d.ip);
+    const fromArp = arpIpv4.get(d.mac);
+    if (fromArp) {
+      d.ip = fromArp;
+    } else if (!isIpv4 && knownIps[d.mac] && /^\d+\.\d+\.\d+\.\d+$/.test(knownIps[d.mac])) {
+      d.ip = knownIps[d.mac];
+    }
+
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(d.ip) && knownIps[d.mac] !== d.ip) {
       knownIps[d.mac] = d.ip;
       changed = true;
-    } else if (!d.ip && knownIps[d.mac]) {
-      d.ip = knownIps[d.mac];
     }
   }
   if (changed) {
@@ -443,6 +451,28 @@ export async function fetchTollgateDevices(): Promise<TollgateDevice[]> {
   }
 
   return devices;
+}
+
+function readArpIpv4ByMac(): Map<string, string> {
+  const map = new Map<string, string>();
+  try {
+    const raw = fs.readFileSync("/proc/net/arp", "utf8");
+    const lines = raw.split(/\r?\n/).slice(1);
+    for (const line of lines) {
+      const parts = line.trim().split(/\s+/);
+      if (parts.length < 4) continue;
+      const ip = parts[0];
+      const flags = parts[2];
+      const mac = parts[3].toLowerCase();
+      if (flags === "0x0" || mac === "00:00:00:00:00:00") continue;
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(ip) && MAC_REGEX.test(mac)) {
+        map.set(mac, ip);
+      }
+    }
+  } catch {
+    // Not on Linux or /proc/net/arp unavailable
+  }
+  return map;
 }
 
 function getKnownDeviceIps(): Record<string, string> {
