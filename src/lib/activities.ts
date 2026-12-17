@@ -13,9 +13,26 @@ export interface PrintableActivity {
   filePath: string; // relative to activities/
   hasParentAnswerKey: boolean;
   createdAt: string;
+  // Set when a newer packet replaces this one: hidden from the kid, listed in
+  // the parent homepage's Past Activities history.
+  archivedAt?: string;
 }
 
 export const PRINTABLE_ACTIVITIES: PrintableActivity[] = [
+  {
+    slug: "pokecraft-expedition",
+    username: "nash",
+    title: "Pokécraft Expedition!",
+    launchpadLabel: "Math Mission",
+    subtitle: "Minecraft × Pokémon Crossover",
+    emoji: "⚡",
+    badge: "Printable Math Mission · 4 Stages",
+    description:
+      "Team Rocket stole Professor Oak's Master Ball and locked it in a Nether Fortress guarded by Mewtwo! Beat all 4 math stages to collect the 4-digit Master Ball Code.",
+    filePath: "nash/pokecraft-expedition.html",
+    hasParentAnswerKey: true,
+    createdAt: "2026-12-18",
+  },
   {
     slug: "bikini-bottom-biome",
     username: "nash",
@@ -29,12 +46,38 @@ export const PRINTABLE_ACTIVITIES: PrintableActivity[] = [
     filePath: "nash/bikini-bottom-biome.html",
     hasParentAnswerKey: true,
     createdAt: "2026-12-16",
+    archivedAt: "2026-12-18",
+  },
+  {
+    slug: "trapped-in-a-roblox-server",
+    username: "nash",
+    title: "Trapped in a Roblox Server!",
+    launchpadLabel: "Math Mission",
+    subtitle: "Phineas & Ferb × Roblox Crossover",
+    emoji: "🎮",
+    badge: "Printable Math Mission · 4 Stages",
+    description:
+      "Dr. Doofenshmirtz zapped Phineas, Ferb, and Agent P into a glitched Roblox Christmas server! Beat all 4 math stages to collect the 4-digit Escape Code.",
+    filePath: "nash/trapped-in-a-roblox-server.html",
+    hasParentAnswerKey: true,
+    createdAt: "2026-12-15",
+    archivedAt: "2026-12-16",
   },
 ];
 
+/** Current (non-archived) activities shown on a kid's page and Launchpad. */
 export function getActivitiesForUser(username: string): PrintableActivity[] {
   const lower = username.trim().toLowerCase();
-  return PRINTABLE_ACTIVITIES.filter((a) => a.username.toLowerCase() === lower);
+  return PRINTABLE_ACTIVITIES.filter(
+    (a) => !a.archivedAt && a.username.toLowerCase() === lower
+  );
+}
+
+/** Retired activities for every kid, newest archived first (parent history). */
+export function getArchivedActivities(): PrintableActivity[] {
+  return PRINTABLE_ACTIVITIES.filter((a) => a.archivedAt).sort((a, b) =>
+    (b.archivedAt || "").localeCompare(a.archivedAt || "")
+  );
 }
 
 export function getActivityBySlug(

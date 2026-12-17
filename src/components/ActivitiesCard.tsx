@@ -5,16 +5,18 @@ import type { ThemeConfig } from "@/lib/themes";
 
 interface ActivitiesCardProps {
   activities: PrintableActivity[];
-  ownerUsername: string;
   isParent: boolean;
   theme: ThemeConfig;
+  heading?: string;
+  showOwner?: boolean; // label each card with its kid (parent history spans kids)
 }
 
 export default function ActivitiesCard({
   activities,
-  ownerUsername,
   isParent,
   theme,
+  heading,
+  showOwner = false,
 }: ActivitiesCardProps) {
   if (activities.length === 0) return null;
 
@@ -28,7 +30,7 @@ export default function ActivitiesCard({
             🎯
           </span>
           <h2 className="text-sm font-extrabold uppercase tracking-wider">
-            {isParent ? "Printable Activities" : "My Activities"}
+            {heading || (isParent ? "Printable Activities" : "My Activities")}
           </h2>
           <span
             className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${theme.badgeBg}`}
@@ -41,7 +43,7 @@ export default function ActivitiesCard({
       <div className="space-y-3">
         {activities.map((activity) => {
           const baseHref = `/api/activities/${encodeURIComponent(
-            ownerUsername.toLowerCase()
+            activity.username.toLowerCase()
           )}/${encodeURIComponent(activity.slug)}`;
           const answerHref = `${baseHref}?answers=1`;
 
@@ -71,6 +73,11 @@ export default function ActivitiesCard({
                     <span className={`text-xs font-semibold ${theme.textMuted}`}>
                       {activity.subtitle}
                     </span>
+                    {showOwner && (
+                      <span className={`text-xs font-semibold capitalize ${theme.textMuted}`}>
+                        · for {activity.username} · retired {activity.archivedAt}
+                      </span>
+                    )}
                   </div>
                   <h3 className="text-base font-extrabold mt-1">
                     {activity.title}

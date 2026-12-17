@@ -549,7 +549,6 @@ export default async function UserBlogPage({
         >
           <ActivitiesCard
             activities={activities}
-            ownerUsername={owner.username}
             isParent={isParent}
             theme={theme}
           />

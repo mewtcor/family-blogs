@@ -6,6 +6,8 @@ import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
 import { mapKidMessageRow, mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
+import { getArchivedActivities } from "@/lib/activities";
+import ActivitiesCard from "@/components/ActivitiesCard";
 import AppShell from "@/components/AppShell";
 import LoginView from "@/components/LoginView";
 import ParentNotesInbox from "@/components/ParentNotesInbox";
@@ -186,6 +188,14 @@ export default async function HomePage() {
           })}
         </div>
       </section>
+
+      <ActivitiesCard
+        activities={getArchivedActivities()}
+        isParent
+        theme={theme}
+        heading="Past Activities"
+        showOwner
+      />
 
       <section>
         <div className="flex items-center justify-between mb-3">

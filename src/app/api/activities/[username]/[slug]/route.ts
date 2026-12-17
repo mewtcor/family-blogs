@@ -29,6 +29,12 @@ export async function GET(
   }
 
   const isParent = viewer.role === "admin" || viewer.role === "reader";
+
+  // Retired packets live only in the parent history
+  if (activity.archivedAt && !isParent) {
+    return NextResponse.json({ error: "Activity not found" }, { status: 404 });
+  }
+
   const { searchParams } = new URL(req.url);
   const wantsAnswers = searchParams.get("answers") === "1";
 
