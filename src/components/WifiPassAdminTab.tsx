@@ -277,7 +277,7 @@ export default function WifiPassAdminTab({
               Tollgate Connection (eero Wi-Fi Controller)
             </h2>
             <p className="text-xs text-stone-500 mt-0.5">
-              Connects to your local Tollgate server on <code className="font-mono">mewtMini</code> so publishing a qualifying blog post automatically unpauses that kid&apos;s devices.
+              Connects to your local Tollgate server so publishing a qualifying blog post automatically unlocks that kid&apos;s devices.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -332,8 +332,7 @@ export default function WifiPassAdminTab({
                   Pi-hole DNS Lock (Recommended)
                 </div>
                 <div className="text-[11px] text-stone-600 mt-0.5">
-                  Blocks all internet websites via Pi-hole while keeping{" "}
-                  <code className="font-mono">http://192.168.4.20:3080</code> reachable on LAN so kids can write their post.
+                  Blocks all internet websites via Pi-hole while keeping your local LAN blog URL reachable so kids can write their post.
                 </div>
               </div>
             </label>
