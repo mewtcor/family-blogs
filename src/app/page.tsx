@@ -6,12 +6,14 @@ import { getCurrentUser, mapUserRow } from "@/lib/auth";
 import { getDb, getSettings } from "@/lib/db";
 import { mapKidMessageRow, mapParentNoteRow } from "@/lib/parent-notes";
 import { getTheme } from "@/lib/themes";
-import { getArchivedActivities } from "@/lib/activities";
-import ActivitiesCard from "@/components/ActivitiesCard";
+import { getAllActivities } from "@/lib/activities";
 import AppShell from "@/components/AppShell";
 import LoginView from "@/components/LoginView";
 import ParentNotesInbox from "@/components/ParentNotesInbox";
-import PostCard, { type PostSummary } from "@/components/PostCard";
+import ParentOverviewWorkspace, {
+  type KidSpaceSummary,
+} from "@/components/ParentOverviewWorkspace";
+import { type PostSummary } from "@/components/PostCard";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +49,7 @@ export default async function HomePage() {
        FROM posts p
        JOIN users u ON u.id = p.author_id
        ORDER BY p.created_at DESC
-       LIMIT 50`
+       LIMIT 500`
     )
     .all();
 
@@ -55,6 +57,9 @@ export default async function HomePage() {
     id: Number(r.id),
     title: String(r.title),
     excerpt: String(r.excerpt || ""),
+    cover_image: r.cover_image ? String(r.cover_image) : null,
+    pinned: Boolean(r.pinned),
+    series_name: r.series_name ? String(r.series_name) : null,
     author_username: String(r.author_username),
     author_name: String(r.author_name),
     author_avatar: String(r.author_avatar || "✨"),
@@ -111,6 +116,41 @@ export default async function HomePage() {
     avatar_emoji: k.avatar_emoji,
   }));
 
+  const kidStatsMap = new Map<
+    string,
+    { postCount: number; lastPostAt: string | null }
+  >();
+  for (const p of posts) {
+    const key = p.author_username.toLowerCase();
+    const cur = kidStatsMap.get(key);
+    if (!cur) {
+      kidStatsMap.set(key, { postCount: 1, lastPostAt: p.created_at });
+    } else {
+      cur.postCount += 1;
+    }
+  }
+
+  const kidSummaries: KidSpaceSummary[] = kids.map((m) => {
+    const mTheme = getTheme(m.theme, {
+      accentColor: m.accent_color,
+      cardStyle: m.card_style,
+    });
+    const stats = kidStatsMap.get(m.username.toLowerCase());
+    return {
+      id: m.id,
+      username: m.username,
+      display_name: m.display_name,
+      avatar_emoji: m.avatar_emoji,
+      blog_title: m.blog_title,
+      mood: m.currently?.mood || null,
+      bannerGradient: mTheme.bannerGradient,
+      postCount: stats?.postCount || 0,
+      lastPostAt: stats?.lastPostAt || null,
+    };
+  });
+
+  const allActivities = getAllActivities();
+
   return (
     <AppShell user={user} siteName={siteName}>
       <section
@@ -148,82 +188,12 @@ export default async function HomePage() {
         canDelete={user.role === "admin"}
       />
 
-      <section className="mb-8">
-        <h2 className="text-sm font-bold uppercase tracking-wider opacity-70 mb-3">
-          Kids&apos; Spaces
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {kids.map((m) => {
-            const mTheme = getTheme(m.theme, {
-              accentColor: m.accent_color,
-              cardStyle: m.card_style,
-            });
-            return (
-              <Link
-                key={m.id}
-                href={`/blog/${m.username}`}
-                className={`rounded-2xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md ${theme.cardBg} ${theme.cardBorder}`}
-              >
-                <div
-                  className={`h-2.5 rounded-full bg-gradient-to-r ${mTheme.bannerGradient} mb-3`}
-                />
-                <div className="flex items-center gap-2.5">
-                  <span className="text-3xl">{m.avatar_emoji}</span>
-                  <div className="min-w-0">
-                    <div className="font-extrabold text-base truncate">
-                      {m.display_name}
-                    </div>
-                    <div className={`text-xs truncate ${theme.textMuted}`}>
-                      {m.blog_title || `${m.display_name}'s Space`}
-                    </div>
-                  </div>
-                </div>
-                {m.currently?.mood && (
-                  <div className={`mt-2.5 text-xs truncate ${theme.textMuted}`}>
-                    {m.currently.mood}
-                  </div>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      <ActivitiesCard
-        activities={getArchivedActivities()}
-        isParent
+      <ParentOverviewWorkspace
+        kids={kidSummaries}
+        posts={posts}
+        activities={allActivities}
         theme={theme}
-        heading="Past Activities"
-        showOwner
       />
-
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider opacity-70">
-            Latest Entries
-          </h2>
-          <span className={`text-xs ${theme.textMuted}`}>
-            {posts.length} {posts.length === 1 ? "entry" : "entries"}
-          </span>
-        </div>
-
-        {posts.length === 0 ? (
-          <div
-            className={`rounded-2xl border p-10 text-center ${theme.cardBg} ${theme.cardBorder}`}
-          >
-            <p className="text-lg font-bold">No entries yet!</p>
-            <p className={`text-sm mt-1 ${theme.textMuted}`}>
-              Entries written by your authors will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {posts.map((p) => (
-              <PostCard key={p.id} post={p} theme={theme} showAuthor />
-            ))}
-          </div>
-        )}
-      </section>
     </AppShell>
   );
 }

@@ -80,6 +80,19 @@ export function getArchivedActivities(): PrintableActivity[] {
   );
 }
 
+/** All activities (active first by newest createdAt, then retired by newest archivedAt). */
+export function getAllActivities(): PrintableActivity[] {
+  return [...PRINTABLE_ACTIVITIES].sort((a, b) => {
+    const aArchived = Boolean(a.archivedAt);
+    const bArchived = Boolean(b.archivedAt);
+    if (aArchived !== bArchived) return aArchived ? 1 : -1;
+    if (aArchived && bArchived) {
+      return (b.archivedAt || "").localeCompare(a.archivedAt || "");
+    }
+    return b.createdAt.localeCompare(a.createdAt);
+  });
+}
+
 export function getActivityBySlug(
   username: string,
   slug: string
