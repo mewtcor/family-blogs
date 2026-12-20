@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Train Your Ender Dragon — Math Mission for Nash</title>
+  <style>
+    :root {
+      --ink: #1a1f2e;
+      --muted: #4b5563;
+      --border: #1f2937;
+      --soft-border: #9ca3af;
+      --tint: #f3f4f6;
+      --accent: #50378f;
+      --accent-soft: #f3effc;
+      --warn: #50378f;
+      --warn-soft: #fef2f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+      color: var(--ink);
+      background: #e5e7eb;
+      line-height: 1.4;
+    }
+
+    /* Screen-only print bar */
+    .toolbar {
+      max-width: 820px;
+      margin: 0 auto 18px auto;
+      background: #111827;
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .toolbar-title {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar label {
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-print {
+      background: #facc15;
+      color: #1a1f2e;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background: #fde047;
+    }
+
+    /* Printable pages */
+    .page {
+      width: 210mm;
+      min-height: 290mm;
+      margin: 0 auto 24px auto;
+      background: #ffffff;
+      padding: 14mm 15mm;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2.5px solid var(--border);
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    .stage-badge {
+      background: var(--ink);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+
+    .page-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .mission-banner {
+      border: 2.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 15px;
+      background: var(--tint);
+      margin-bottom: 14px;
+    }
+
+    .mission-banner h1 {
+      margin: 0 0 4px 0;
+      font-size: 23px;
+      letter-spacing: -0.01em;
+    }
+
+    .mission-subtitle {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .story-box {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 9px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 17px;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 14.5px;
+      margin: 12px 0 6px 0;
+    }
+
+    p {
+      margin: 0 0 8px 0;
+      font-size: 13.5px;
+    }
+
+    /* Stage 1: Obby Maze */
+    .maze-wrapper {
+      margin: 10px auto 12px auto;
+      width: 100%;
+    }
+
+    .maze-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px 26px;
+      padding: 6px 2px;
+    }
+
+    .maze-cell {
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      min-height: 92px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+      background: #fff;
+    }
+
+    .maze-cell.start {
+      border-width: 3px;
+      background: var(--accent-soft);
+    }
+
+    .maze-cell.finish {
+      border-width: 3px;
+      border-style: dashed;
+      background: var(--tint);
+    }
+
+    .maze-cell.lava {
+      background: var(--warn-soft);
+      border-style: dotted;
+      border-color: var(--warn);
+    }
+
+    .cell-tag {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 1px 6px;
+      border-radius: 3px;
+      margin-bottom: 4px;
+      background: var(--ink);
+      color: #fff;
+    }
+
+    .maze-cell.lava .cell-tag {
+      background: var(--warn);
+    }
+
+    .cell-eq {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .cell-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Arrow badges between maze cells */
+    .arr {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 800;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1px 5px;
+      white-space: nowrap;
+      z-index: 2;
+    }
+
+    .arr-right {
+      right: -25px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .arr-left {
+      left: -25px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .arr-down {
+      bottom: -21px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    .arr-up {
+      top: -21px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    /* Code digit collector box */
+    .code-box {
+      margin-top: auto;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      background: var(--tint);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .code-box-text {
+      font-size: 13px;
+    }
+
+    .digit-slot {
+      width: 44px;
+      height: 44px;
+      border: 2.5px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--soft-border);
+      font-weight: 700;
+    }
+
+    /* Stage 2: Budget Tables */
+    table.sheet-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+    }
+
+    table.sheet-table th,
+    table.sheet-table td {
+      border: 1.5px solid var(--border);
+      padding: 5px 8px;
+      text-align: left;
+    }
+
+    table.sheet-table th {
+      background: var(--tint);
+      font-weight: 700;
+    }
+
+    .num-col {
+      text-align: center !important;
+      width: 18%;
+    }
+
+    .write-cell {
+      height: 24px;
+      background: #fff;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .shop-card {
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      background: #fff;
+      font-size: 12px;
+    }
+
+    .shop-card strong {
+      display: block;
+      font-size: 12.5px;
+    }
+
+    .shop-price {
+      font-weight: 800;
+      color: var(--accent);
+      margin-top: 1px;
+    }
+
+    .challenge-box {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      margin-bottom: 8px;
+      background: #fff;
+    }
+
+    .work-line {
+      display: inline-block;
+      border-bottom: 1.5px solid var(--border);
+      min-width: 90px;
+      margin-left: 6px;
+    }
+
+    /* Stage 3: Decoder */
+    .decoder-key {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .key-tile {
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 4px;
+      text-align: center;
+      background: var(--tint);
+      font-size: 13px;
+    }
+
+    .key-tile strong {
+      font-size: 15px;
+      color: var(--accent);
+    }
+
+    .clue-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px 14px;
+      margin-bottom: 14px;
+    }
+
+    .clue-card {
+      border: 1.5px solid var(--border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .clue-num {
+      font-size: 11px;
+      background: var(--ink);
+      color: #fff;
+      border-radius: 50%;
+      width: 20px;
+      height: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .clue-ans {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .ans-box {
+      width: 38px;
+      height: 26px;
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    .letter-box {
+      width: 28px;
+      height: 26px;
+      border: 1.5px solid var(--accent);
+      border-radius: 4px;
+      background: var(--accent-soft);
+    }
+
+    .password-strip {
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+
+    .pw-slots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pw-slot {
+      width: 32px;
+      height: 36px;
+      border-bottom: 2.5px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+      padding-bottom: 2px;
+    }
+
+    .pw-gap {
+      width: 18px;
+    }
+
+    /* Stage 4: Boss Fight */
+    .boss-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .boss-panel {
+      border: 2px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .pyramid {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .pyr-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .pyr-brick {
+      width: 58px;
+      height: 40px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .pyr-brick.given {
+      background: var(--tint);
+    }
+
+    .pyr-brick.top {
+      border-width: 3px;
+      background: var(--accent-soft);
+    }
+
+    /* Cross-number 3x3 */
+    .cross-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      gap: 0;
+      margin: 10px auto 12px auto;
+      width: fit-content;
+      border: 2px solid var(--border);
+    }
+
+    .cross-cell {
+      width: 46px;
+      height: 46px;
+      border: 1px solid var(--border);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .cross-cell.center {
+      background: var(--accent-soft);
+    }
+
+    .cross-num {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .cross-clues {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .cross-clues ul {
+      margin: 4px 0 0 0;
+      padding-left: 16px;
+    }
+
+    .cross-clues li {
+      margin-bottom: 3px;
+    }
+
+    /* Final Escape Lock */
+    .final-lock {
+      border: 3px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: var(--tint);
+      text-align: center;
+      margin-top: auto;
+    }
+
+    .final-digits {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 10px 0 6px 0;
+    }
+
+    .final-digit-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .final-digit-wrap .digit-slot {
+      width: 54px;
+      height: 54px;
+    }
+
+    /* Answer Key */
+    .answer-page .page-header {
+      border-bottom-color: var(--warn);
+    }
+
+    .answer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .answer-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    .answer-card h3 {
+      margin-top: 0;
+      border-bottom: 1px solid var(--soft-border);
+      padding-bottom: 4px;
+    }
+
+    .hide-answers .answer-page {
+      display: none !important;
+    }
+
+    /* Print rules */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .page {
+        margin: 0;
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        page-break-after: always;
+        break-after: page;
+      }
+
+      .page:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  
+    /* ---- Bikini Bottom Biome additions ---- */
+    .menu-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+    .order-card { border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 10px; margin-bottom: 7px; font-size: 13px; }
+    .order-card .who { font-weight: 800; }
+    .order-row { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 4px; font-size: 12.5px; }
+    .room-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+    .room-card { border: 1.5px solid var(--border); border-radius: 8px; padding: 6px 6px 8px; text-align: center; font-size: 12.5px; }
+    .room-card svg { display: block; margin: 0 auto 2px; }
+    .stack-note { border: 2px dashed var(--accent); border-radius: 8px; padding: 6px 12px; font-size: 13px; margin-bottom: 10px; background: #fff; }
+    .decoder-key.seven { grid-template-columns: repeat(7, 1fr); }
+    .coord-wrap { display: grid; grid-template-columns: 330px 1fr; gap: 12px; align-items: start; }
+    .coord-list { font-size: 12.5px; }
+    .coord-list li { margin-bottom: 5px; }
+    .pattern-row { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; margin: 8px 0; flex-wrap: wrap; }
+    .pattern-row .ans-box { width: 46px; height: 28px; }
+  
+    /* ---- Pokecraft Expedition additions ---- */
+    .pen-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .pen-card { border: 1.5px solid var(--border); border-radius: 8px; padding: 6px 4px 8px; text-align: center; font-size: 12.5px; }
+    .pen-card svg { display: block; margin: 4px auto 2px; }
+    .tip-note { border: 2px dashed var(--accent); border-radius: 8px; padding: 6px 12px; font-size: 13px; margin-bottom: 10px; background: #fff; }
+    .div-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; margin-bottom: 10px; }
+    .div-card { border: 1.5px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; background: #fff; }
+    .div-card .ans { margin-top: 6px; font-weight: 700; }
+    .decoder-key.nine { grid-template-columns: repeat(9, 1fr); }
+    .evo-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; font-size: 15px; font-weight: 700; margin: 6px 0; }
+    .evo-row .ans-box { width: 46px; height: 30px; }
+    .evo-op { border: 1.5px solid var(--border); border-radius: 14px; padding: 2px 9px; font-size: 13px; background: var(--tint); }
+  
+.page{display:flex;flex-direction:column;height:296mm;min-height:296mm;gap:16px;padding:14mm 16mm;font:17px/1.4 Arial;color:#192537;print-color-adjust:exact}
+.ridge{border-bottom:3px solid #50378f;padding-bottom:14px;position:relative}.ridge svg{position:absolute;right:0;top:0;width:100px}.tag{font:bold 14px/1.6 Consolas,monospace;letter-spacing:1.4px;color:#50378f}.ridge strong{font:bold 31px/1.5 Arial;letter-spacing:-1px}.intro{font-size:18px}.intro b{font-size:24px;color:#50378f;display:block;margin-bottom:5px}.strip,.lock,.gate{background:#f3effc;border-radius:10px;padding:16px 18px}.strip{text-align:center;font-weight:bold;line-height:1.7}.task{flex:1;border:1.5px solid #a5afbf;padding:14px 18px;border-radius:10px;display:flex;flex-direction:column;gap:8px}.task b,.lock b,.gate b{color:#50378f}.work{flex:1;background:repeating-linear-gradient(transparent 0 30px,#d2d9e3 30px 31px)}.lock,.gate{display:flex;align-items:center;justify-content:space-between;border:2px solid #50378f;gap:12px}.slot{display:inline-block;width:49px;height:51px;border:2px solid #352458;background:white;border-radius:6px;flex:none}.gate{background:white}.gate div{flex:1}.route{display:flex;align-items:center;justify-content:space-between;font-size:15px}.route span{border:2px solid #50378f;border-radius:6px;padding:8px}.pass{font:bold 34px Consolas;letter-spacing:10px;color:#50378f}.note{font-size:15px}.task em{font-style:normal;font-weight:bold;letter-spacing:2px}.runes{font-size:21px;word-spacing:10px}
+</style>
+</head>
+<body>
+
+  <!-- Screen Toolbar (hidden when printing) -->
+  <div class="toolbar">
+    <div class="toolbar-title">Nash's Holiday Math Mission — Ready to Print (A4 / Letter)</div>
+    <div class="toolbar-controls">
+      <label>
+        <input type="checkbox" id="toggleAnswers" checked />
+        Include Parent Answer Key (Page 5)
+      </label>
+      <button class="btn-print" onclick="window.print()">Print Packet</button>
+    </div>
+  </div>
+
+  <section class="page"><div class="ridge"><svg viewBox="0 0 100 72"><path fill="#25223e" d="M6 2h10v9h10v10h8v-8h32v8h8V11h10V2h10v28h-7v24H73v12H27V54H13V30H6Z"/><path fill="#ae89ff" d="M18 32h14v5h9v9H26v-5h-8zm64 0H68v5h-9v9h15v-5h8z"/><path fill="#65528d" d="M32 51h36v15H32z"/><path fill="#161425" d="M37 55h6v5h-6zm20 0h6v5h-6z"/></svg><div class="tag">NASH &nbsp; / &nbsp; DRAGON RIDER &nbsp; + &nbsp; MISSION 01 / 04</div><strong>How to Train Your Ender Dragon</strong></div><div class="intro"><b>A fishy first meeting</b>Nash, Toothless has found a baby Ender Dragon hiding in a chicken coop. It sneezes purple sparks whenever you get close. Try offering it some fish! Collect one digit on each page to open its portal home.</div><div class="strip">Hiccup packed 6 baskets. Each holds 8 fish.<br>Give the hatchling a name: _________________________</div><div class="task"><div><b>A &nbsp; </b>How many fish did Hiccup pack altogether? &nbsp; _______ fish</div><div class="work"></div></div><div class="task"><div><b>B &nbsp; </b>The hatchling eats <b>¼ of the original catch</b>. How many fish is that? &nbsp; _______</div><div class="work"></div></div><div class="task"><div><b>C &nbsp; </b>Toothless eats <b>⅓ of the original catch</b>. How many fish does he eat? &nbsp; _______</div><div class="work"></div></div><div class="task"><div><b>D &nbsp; </b>After both dragons eat, 3 more fish wriggle back into the sea. How many are left in the baskets? &nbsp; _______ fish</div><div class="work"></div></div><div class="lock"><div><b>CODE DIGIT 1</b><br>Write the ones digit of your answer to D.</div><span class="slot"></span></div></section><section class="page"><div class="ridge"><svg viewBox="0 0 100 72"><path fill="#25223e" d="M6 2h10v9h10v10h8v-8h32v8h8V11h10V2h10v28h-7v24H73v12H27V54H13V30H6Z"/><path fill="#ae89ff" d="M18 32h14v5h9v9H26v-5h-8zm64 0H68v5h-9v9h15v-5h8z"/><path fill="#65528d" d="M32 51h36v15H32z"/><path fill="#161425" d="M37 55h6v5h-6zm20 0h6v5h-6z"/></svg><div class="tag">NASH &nbsp; / &nbsp; DRAGON RIDER &nbsp; + &nbsp; MISSION 02 / 04</div><strong>How to Train Your Ender Dragon</strong></div><div class="intro"><b>The backwards flying lesson</b>The hatchling copies every move Toothless makes. Even the backwards ones. Trace their route with your pencil, then work out where they land.</div><div class="strip"><div class="route"><span>Coop</span>135 blocks →<span>Lake</span>185 blocks →<span>Tower</span>? →<span>Portal</span></div>All four places lie on one straight path. Coop to portal: 500 blocks.</div><div class="task"><div><b>A &nbsp; </b>They fly from the coop past the lake to the tower. How far have they flown? &nbsp; _______ blocks</div><div class="work"></div></div><div class="task"><div><b>B &nbsp; </b>At the tower, how far is it to the portal? &nbsp; _______ blocks</div><div class="work"></div></div><div class="task"><div><b>C &nbsp; </b>They fly another 46 blocks towards the portal and land. How far is the portal from their landing spot? &nbsp; _______ blocks</div><div class="work"></div></div><div class="task"><div><b>D &nbsp; </b>The hatchling now flies 20 blocks backwards towards the tower. How far is it from the portal now? &nbsp; _______ blocks</div><div class="work"></div></div><div class="lock"><div><b>CODE DIGIT 2</b><br>Use the ones digit from C, before the backwards flight.</div><span class="slot"></span></div></section><section class="page"><div class="ridge"><svg viewBox="0 0 100 72"><path fill="#25223e" d="M6 2h10v9h10v10h8v-8h32v8h8V11h10V2h10v28h-7v24H73v12H27V54H13V30H6Z"/><path fill="#ae89ff" d="M18 32h14v5h9v9H26v-5h-8zm64 0H68v5h-9v9h15v-5h8z"/><path fill="#65528d" d="M32 51h36v15H32z"/><path fill="#161425" d="M37 55h6v5h-6zm20 0h6v5h-6z"/></svg><div class="tag">NASH &nbsp; / &nbsp; DRAGON RIDER &nbsp; + &nbsp; MISSION 03 / 04</div><strong>How to Train Your Ender Dragon</strong></div><div class="intro"><b>A potion for the hiccups</b>Every time the hatchling hiccups, it teleports back to the coop. Hiccup says he knows a cure. Toothless looks doubtful. Mix three doses in one jug.</div><div class="strip">ONE DOSE &nbsp; / &nbsp; 125 mL of spring water + 75 mL of glowberry juice<br>Jug capacity: 1 litre = 1,000 mL &nbsp; • &nbsp; One full scoop = 50 mL</div><div class="task"><div><b>A &nbsp; </b>How much spring water do you need for three doses? &nbsp; _______ mL</div><div class="work"></div></div><div class="task"><div><b>B &nbsp; </b>How much glowberry juice do you need for three doses? &nbsp; _______ mL</div><div class="work"></div></div><div class="task"><div><b>C &nbsp; </b>You pour both ingredients into the empty jug. How much potion is in it? &nbsp; _______ mL</div><div class="work"></div></div><div class="task"><div><b>D &nbsp; </b>How much empty space is left? _______ mL. How many full 50 mL scoops would fit in the space? _______</div><div class="work"></div></div><div class="lock"><div><b>CODE DIGIT 3</b><br>Write the number of full scoops from D, not the mL.</div><span class="slot"></span></div></section><section class="page"><div class="ridge"><svg viewBox="0 0 100 72"><path fill="#25223e" d="M6 2h10v9h10v10h8v-8h32v8h8V11h10V2h10v28h-7v24H73v12H27V54H13V30H6Z"/><path fill="#ae89ff" d="M18 32h14v5h9v9H26v-5h-8zm64 0H68v5h-9v9h15v-5h8z"/><path fill="#65528d" d="M32 51h36v15H32z"/><path fill="#161425" d="M37 55h6v5h-6zm20 0h6v5h-6z"/></svg><div class="tag">NASH &nbsp; / &nbsp; DRAGON RIDER &nbsp; + &nbsp; MISSION 04 / 04</div><strong>How to Train Your Ender Dragon</strong></div><div class="intro"><b>The word in the stone</b>The hiccups stop. At the portal, three rows of runes light up. Find the next number in each row, then use the rune key to discover the command.</div><div class="strip">RUNE KEY &nbsp; / &nbsp; 4 = I &nbsp; • &nbsp; 9 = L &nbsp; • &nbsp; 16 = S &nbsp; • &nbsp; 19 = F &nbsp; • &nbsp; 32 = Y<br>Read in this order: &nbsp; A → B → C &nbsp; &nbsp; Command: ___ ___ ___</div><div class="task"><div><b>A &nbsp; </b><span class="runes">3 → 7 → 11 → 15 → ____</span> &nbsp; Letter: ____<br>What is added each time? _______</div><div class="work"></div></div><div class="task"><div><b>B &nbsp; </b><span class="runes">24 → 19 → 14 → ____</span> &nbsp; Letter: ____<br>What is subtracted each time? _______</div><div class="work"></div></div><div class="task"><div><b>C &nbsp; </b><span class="runes">2 → 4 → 8 → 16 → ____</span> &nbsp; Letter: ____<br>What do you multiply by each time? _______</div><div class="work"></div></div><div class="lock"><div><b>CODE DIGIT 4</b><br>Take the ones digit of the missing number in row C.</div><span class="slot"></span></div><div class="gate"><div><b>END PORTAL</b><br>Copy digits 1 to 4 in order.</div><span class="slot"></span><span class="slot"></span><span class="slot"></span><span class="slot"></span></div><div class="note">Read your command aloud! The hatchling dives through the portal, then pokes its nose back out for one last scratch. Toothless nudges your hand. His turn.</div></section><section class="page answer-page"><div class="ridge"><svg viewBox="0 0 100 72"><path fill="#25223e" d="M6 2h10v9h10v10h8v-8h32v8h8V11h10V2h10v28h-7v24H73v12H27V54H13V30H6Z"/><path fill="#ae89ff" d="M18 32h14v5h9v9H26v-5h-8zm64 0H68v5h-9v9h15v-5h8z"/><path fill="#65528d" d="M32 51h36v15H32z"/><path fill="#161425" d="M37 55h6v5h-6zm20 0h6v5h-6z"/></svg><div class="tag">NASH &nbsp; / &nbsp; DRAGON RIDER &nbsp; + &nbsp; PARENT ANSWER KEY</div><strong>How to Train Your Ender Dragon</strong></div><div class="intro"><b>The flight home</b>Keep this page separate. Give Nash pages 1–4 and a pencil. The ruled spaces are for working. Ask him to explain a step before offering a hint.</div><div class="task"><b>01 &nbsp; Fish baskets • digit 7</b><div>A. 6 × 8 = 48 fish. &nbsp; B. 48 ÷ 4 = 12 fish. &nbsp; C. 48 ÷ 3 = 16 fish.<br>D. 48 − 12 − 16 − 3 = <b>17 fish</b>. Both shares use the original 48.<br>Check: 12 + 16 + 3 + 17 = 48.</div></div><div class="task"><b>02 &nbsp; Flight path • digit 4</b><div>A. 135 + 185 = 320 blocks. &nbsp; B. 500 − 320 = 180 blocks.<br>C. 180 − 46 = <b>134 blocks</b>. Use this distance for the lock.<br>D. 134 + 20 = 154 blocks. Flying back increases the gap.</div></div><div class="task"><b>03 &nbsp; Potion • digit 8</b><div>A. 3 × 125 = 375 mL. &nbsp; B. 3 × 75 = 225 mL.<br>C. 375 + 225 = 600 mL. &nbsp; D. 1,000 − 600 = 400 mL free.<br>400 ÷ 50 = <b>8 scoops</b>. No extra liquid goes in the potion.</div></div><div class="task"><b>04 &nbsp; Rune key • digit 2</b><div>A. Add 4: 15 + 4 = 19 (F). &nbsp; B. Subtract 5: 14 − 5 = 9 (L).<br>C. Double: 16 × 2 = <b>32</b> (Y). The ones digit is 2.<br>Command: <b>FLY</b>.</div></div><div class="lock"><b>END PORTAL &nbsp; / &nbsp; FLY</b><span class="pass">7482</span></div></section><script>
+    const toggle = document.getElementById('toggleAnswers');
+    toggle.addEventListener('change', () => {
+      document.body.classList.toggle('hide-answers', !toggle.checked);
+    });
+  </script>
+</body>
+</html>

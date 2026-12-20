@@ -20,7 +20,22 @@ export interface PrintableActivity {
 
 export const PRINTABLE_ACTIVITIES: PrintableActivity[] = [
   {
+    slug: "how-to-train-your-ender-dragon",
+    username: "nash",
+    title: "How to Train Your Ender Dragon",
+    launchpadLabel: "Math Mission",
+    subtitle: "Minecraft × How to Train Your Dragon",
+    emoji: "🐉",
+    badge: "Printable Math Mission · 4 Stages",
+    description:
+      "Toothless found a baby Ender Dragon in the chicken coop! Feed it, teach it to fly, cure its hiccups and decode the runes to open the portal home.",
+    filePath: "nash/how-to-train-your-ender-dragon.html",
+    hasParentAnswerKey: true,
+    createdAt: "2026-12-21",
+  },
+  {
     slug: "pokecraft-expedition",
+    archivedAt: "2026-12-21",
     username: "nash",
     title: "Pokécraft Expedition!",
     launchpadLabel: "Math Mission",
